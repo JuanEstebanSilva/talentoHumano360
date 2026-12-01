@@ -14,7 +14,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ../database:/docker-entrypoint-initdb.d:ro
     ports:
-      - "${POSTGRES_PORT:-5432:5432}"
+      - "${POSTGRES_PORT:-127.0.0.1:5432:5432}"
     networks:
       - talento360_net
     healthcheck:

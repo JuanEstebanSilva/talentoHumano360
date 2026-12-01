@@ -236,6 +236,8 @@ const App = (() => {
       lowerTitle.includes('reactivar') ||
       lowerTitle.includes('revinculaci') ||
       lowerTitle.includes('reintegro') ||
+      lowerTitle.includes('soporte') ||
+      lowerTitle.includes('documento soporte') ||
       (box && (
         box.classList.contains('modal-filter') ||
         box.classList.contains('modal-ficha') ||
@@ -1120,7 +1122,10 @@ const App = (() => {
   }
 
   function closeModal(force = false) {
-    if (force !== true && isModalDirty()) {
+    if (force === true) {
+      removeUnsavedChangesPrompt();
+      markFormClean();
+    } else if (isModalDirty()) {
       showUnsavedChangesPrompt();
       return;
     }

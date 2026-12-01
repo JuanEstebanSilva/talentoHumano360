@@ -1480,21 +1480,64 @@ const HorariosModule = (() => {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
                 </svg>
-                <span>Franjas Horarias de Jornada Concertada</span>
+                <span>Franjas Horarias de Jornada Concertada con Selección y Cálculo Automático</span>
+              </div>
+
+              <!-- Selector de Franjas Predefinidas -->
+              <div class="form-group floating-group is-floated" style="margin-bottom:10px;">
+                <select id="select-franja-preset" class="form-select font-bold">
+                  <option value="" disabled ${!item?.franja_ingreso ? 'selected' : ''}>-- Seleccione una Franja Concertada --</option>
+                  <option value="8:00 AM a 12:00 M y 1:00 PM a 5:00 PM" data-dur="8 horas / día (40h semanales)">8:00 AM - 12:00 M / 1:00 PM - 5:00 PM (8h/día, 40h semanales)</option>
+                  <option value="7:00 AM a 12:00 M y 1:30 PM a 4:30 PM" data-dur="8 horas / día (40h semanales)">7:00 AM - 12:00 M / 1:30 PM - 4:30 PM (8h/día, 40h semanales)</option>
+                  <option value="7:30 AM a 12:30 PM y 1:30 PM a 4:30 PM" data-dur="8 horas / día (40h semanales)">7:30 AM - 12:30 PM / 1:30 PM - 4:30 PM (8h/día, 40h semanales)</option>
+                  <option value="7:00 AM a 1:00 PM y 2:00 PM a 4:00 PM" data-dur="8 horas / día (40h semanales)">7:00 AM - 1:00 PM / 2:00 PM - 4:00 PM (8h/día, 40h semanales)</option>
+                  <option value="8:00 AM a 1:00 PM y 2:00 PM a 5:00 PM" data-dur="8 horas / día (40h semanales)">8:00 AM - 1:00 PM / 2:00 PM - 5:00 PM (8h/día, 40h semanales)</option>
+                  <option value="__custom__">⚙️ Otra franja personalizada (Calculadora automática de horas)</option>
+                </select>
+                <label for="select-franja-preset" class="form-label">Franja Horaria Predefinida (Seleccionable)</label>
               </div>
 
               <div style="margin-bottom:12px;">
-                <label class="form-label" style="margin-bottom:6px;">Franjas comunes institucionales (Clic para aplicar):</label>
+                <label class="form-label" style="margin-bottom:6px; font-size:11.5px; color:var(--text-secondary);">Accesos rápidos directos (clic para aplicar):</label>
                 <div class="franja-quick-buttons" style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-outline btn-sm chip-franja" data-franja="8:00 AM a 12:00 M y 1:00 PM a 5:00 PM" style="font-size:11px; padding:4px 10px;">8:00 AM - 12:00 M / 1:00 PM - 5:00 PM (8h)</button>
-                  <button type="button" class="btn btn-outline btn-sm chip-franja" data-franja="7:00 AM a 12:00 M y 1:30 PM a 4:30 PM" style="font-size:11px; padding:4px 10px;">7:00 AM - 12:00 M / 1:30 PM - 4:30 PM (8h)</button>
-                  <button type="button" class="btn btn-outline btn-sm chip-franja" data-franja="7:30 AM a 12:30 PM y 1:30 PM a 4:30 PM" style="font-size:11px; padding:4px 10px;">7:30 AM - 12:30 PM / 1:30 PM - 4:30 PM (8h)</button>
+                  <button type="button" class="btn btn-outline btn-sm chip-franja" data-franja="8:00 AM a 12:00 M y 1:00 PM a 5:00 PM" data-dur="8 horas / día (40h semanales)" style="font-size:11px; padding:4px 10px;">8:00 AM - 12:00 M / 1:00 PM - 5:00 PM (8h)</button>
+                  <button type="button" class="btn btn-outline btn-sm chip-franja" data-franja="7:00 AM a 12:00 M y 1:30 PM a 4:30 PM" data-dur="8 horas / día (40h semanales)" style="font-size:11px; padding:4px 10px;">7:00 AM - 12:00 M / 1:30 PM - 4:30 PM (8h)</button>
+                  <button type="button" class="btn btn-outline btn-sm chip-franja" data-franja="7:30 AM a 12:30 PM y 1:30 PM a 4:30 PM" data-dur="8 horas / día (40h semanales)" style="font-size:11px; padding:4px 10px;">7:30 AM - 12:30 PM / 1:30 PM - 4:30 PM (8h)</button>
                 </div>
               </div>
 
-              <div class="form-group floating-group ${item?.franja_ingreso || (isEdit && item?.dias_teletrabajo) ? 'is-floated' : ''}">
+              <!-- Calculadora personalizada de horas -->
+              <div id="custom-franja-builder" style="display:none; background:rgba(255,255,255,0.03); border:1px solid var(--color-border); border-radius:8px; padding:12px; margin-bottom:12px;">
+                <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                  <span>⏱️</span> Configurar Horario Personalizado (Cálculo Automático)
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <div>
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Mañana: Entrada</label>
+                    <input type="time" id="custom-franja-m-in" class="form-input" value="08:00" style="padding:6px 10px; font-size:12px;" />
+                  </div>
+                  <div>
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Mañana: Salida</label>
+                    <input type="time" id="custom-franja-m-out" class="form-input" value="12:00" style="padding:6px 10px; font-size:12px;" />
+                  </div>
+                  <div>
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Tarde: Entrada</label>
+                    <input type="time" id="custom-franja-t-in" class="form-input" value="13:00" style="padding:6px 10px; font-size:12px;" />
+                  </div>
+                  <div>
+                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Tarde: Salida</label>
+                    <input type="time" id="custom-franja-t-out" class="form-input" value="17:00" style="padding:6px 10px; font-size:12px;" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group floating-group ${item?.franja_ingreso || (isEdit && item?.dias_teletrabajo) ? 'is-floated' : ''}" style="margin-bottom:6px;">
                 <input type="text" id="franja-ingreso" class="form-input font-bold" placeholder=" " enterkeyhint="next" value="${escHtml(item?.franja_ingreso || (isEdit ? (item?.dias_teletrabajo || '') : ''))}" />
-                <label for="franja-ingreso" class="form-label">Franja Horaria Concertada</label>
+                <label for="franja-ingreso" class="form-label">Franja Horaria Concertada (Detalle Oficial)</label>
+              </div>
+              <div style="font-size:11px; color:#16a34a; font-weight:600; display:flex; align-items:center; gap:5px; margin-bottom:12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Duración y vigencia calculadas automáticamente según la selección</span>
               </div>
             </div>
 
@@ -1526,7 +1569,7 @@ const HorariosModule = (() => {
 
             <div class="form-group floating-group ${defaultDuracion ? 'is-floated' : ''}">
               <input type="text" id="horario-duracion-texto" class="form-input font-bold" value="${escHtml(defaultDuracion)}" placeholder=" " enterkeyhint="next" />
-              <label for="horario-duracion-texto" class="form-label">Vigencia y Duración Estipulada</label>
+              <label for="horario-duracion-texto" class="form-label">Vigencia y Duración Estipulada (Calculada Automáticamente)</label>
             </div>
           </div>
 
@@ -1818,20 +1861,89 @@ const HorariosModule = (() => {
       }
     });
 
-    // 3. Botones de franja rápida para Horario Flexible
+    // 3. Selección y Cálculo Automático de Franja Horaria para Horario Flexible
+    const selectFranja = document.getElementById('select-franja-preset');
+    const franjaInput = document.getElementById('franja-ingreso');
+    const durInput = document.getElementById('horario-duracion-texto');
+    const customBuilder = document.getElementById('custom-franja-builder');
     const franjaButtons = document.querySelectorAll('.chip-franja');
+
+    function applyFranjaSelection(franjaVal, durVal) {
+      if (franjaInput && franjaVal) franjaInput.value = franjaVal;
+      if (durInput && durVal) durInput.value = durVal;
+      if (typeof App !== 'undefined' && App.refreshFloatingLabels) {
+        App.refreshFloatingLabels(document.getElementById('modal-body'));
+      }
+    }
+
+    function recalcCustomFranja() {
+      const mIn = document.getElementById('custom-franja-m-in')?.value || '08:00';
+      const mOut = document.getElementById('custom-franja-m-out')?.value || '12:00';
+      const tIn = document.getElementById('custom-franja-t-in')?.value || '13:00';
+      const tOut = document.getElementById('custom-franja-t-out')?.value || '17:00';
+
+      const parseMin = (tStr) => {
+        const parts = (tStr || '0:0').split(':').map(Number);
+        return (parts[0] || 0) * 60 + (parts[1] || 0);
+      };
+
+      const format12 = (tStr) => {
+        const parts = (tStr || '0:0').split(':').map(Number);
+        let h = parts[0] || 0;
+        const m = parts[1] || 0;
+        const ampm = h >= 12 ? (h === 12 ? 'M' : 'PM') : 'AM';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+      };
+
+      const minM = Math.max(0, parseMin(mOut) - parseMin(mIn));
+      const minT = Math.max(0, parseMin(tOut) - parseMin(tIn));
+      const totalMin = minM + minT;
+      const hours = (totalMin / 60).toFixed(1).replace('.0', '');
+      const weeklyHours = ((totalMin * 5) / 60).toFixed(1).replace('.0', '');
+
+      const textFranja = `${format12(mIn)} a ${format12(mOut)} y ${format12(tIn)} a ${format12(tOut)}`;
+      const textDur = `${hours} horas / día (${weeklyHours}h semanales)`;
+      applyFranjaSelection(textFranja, textDur);
+    }
+
+    if (selectFranja) {
+      if (franjaInput && franjaInput.value) {
+        const curVal = franjaInput.value.trim();
+        const matchingOpt = Array.from(selectFranja.options).find(o => o.value.trim() === curVal);
+        if (matchingOpt) {
+          selectFranja.value = matchingOpt.value;
+        } else {
+          selectFranja.value = '__custom__';
+          if (customBuilder) customBuilder.style.display = 'block';
+        }
+      }
+
+      selectFranja.addEventListener('change', () => {
+        const val = selectFranja.value;
+        if (val === '__custom__') {
+          if (customBuilder) customBuilder.style.display = 'block';
+          recalcCustomFranja();
+        } else if (val) {
+          if (customBuilder) customBuilder.style.display = 'none';
+          const opt = selectFranja.options[selectFranja.selectedIndex];
+          const durVal = opt?.getAttribute('data-dur') || '8 horas / día (40h semanales)';
+          applyFranjaSelection(val, durVal);
+        }
+      });
+    }
+
+    ['custom-franja-m-in', 'custom-franja-m-out', 'custom-franja-t-in', 'custom-franja-t-out'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', recalcCustomFranja);
+    });
+
     franjaButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const franjaVal = btn.getAttribute('data-franja');
-        const franjaInput = document.getElementById('franja-ingreso');
-        if (franjaInput && franjaVal) franjaInput.value = franjaVal;
-
-        const durInput = document.getElementById('horario-duracion-texto');
-        if (durInput) durInput.value = '8 horas / día';
-
-        if (typeof App !== 'undefined' && App.refreshFloatingLabels) {
-          App.refreshFloatingLabels(document.getElementById('modal-body'));
-        }
+        const durVal = btn.getAttribute('data-dur') || '8 horas / día (40h semanales)';
+        if (selectFranja) selectFranja.value = franjaVal;
+        if (customBuilder) customBuilder.style.display = 'none';
+        applyFranjaSelection(franjaVal, durVal);
       });
     });
 
@@ -3338,12 +3450,6 @@ const HorariosModule = (() => {
             </div>
           </div>
         </div>
-        <div>
-          <button type="button" class="btn btn-gold btn-sm" onclick="HorariosModule.downloadSoporte(${item.id_horario})" style="display:inline-flex; align-items:center; gap:6px; font-weight:700;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Descargar Documento
-          </button>
-        </div>
       </div>
     `;
 
@@ -3356,8 +3462,7 @@ const HorariosModule = (() => {
           </div>
         </div>
       `, [
-        { text: 'Cerrar', cls: 'btn-secondary', action: () => App.closeModal() },
-        { text: 'Descargar Imagen', cls: 'btn-gold', action: () => downloadSoporte(item.id_horario) }
+        { text: 'Descargar documento(s)', cls: 'btn-blue', action: () => downloadSoporte(item.id_horario) }
       ]);
     } else if (isPdf) {
       App.openModal(`Acto Administrativo - ${escHtml(resTitle)}`, `
@@ -3368,8 +3473,7 @@ const HorariosModule = (() => {
           </div>
         </div>
       `, [
-        { text: 'Cerrar', cls: 'btn-secondary', action: () => App.closeModal() },
-        { text: 'Descargar PDF', cls: 'btn-gold', action: () => downloadSoporte(item.id_horario) }
+        { text: 'Descargar documento(s)', cls: 'btn-blue', action: () => downloadSoporte(item.id_horario) }
       ]);
     } else {
       App.openModal(`Acto Administrativo - ${escHtml(resTitle)}`, `
@@ -3378,11 +3482,11 @@ const HorariosModule = (() => {
           <div style="padding:var(--space-4); text-align:center; background:rgba(0,0,0,0.03); border-radius:var(--radius-md); border:1px solid var(--color-border);">
             <p style="color:var(--text-secondary); margin-bottom:var(--space-3);">Referencia documental o enlace registrado:</p>
             <div style="font-family:monospace; background:rgba(0,0,0,0.05); padding:10px; border-radius:6px; margin-bottom:15px; word-break:break-all;">${escHtml(soporte)}</div>
-            <a href="${soporte}" target="_blank" rel="noopener" class="btn btn-gold">Abrir Documento Externo</a>
+            <a href="${soporte}" target="_blank" rel="noopener" class="btn btn-blue">Abrir Documento Externo</a>
           </div>
         </div>
       `, [
-        { text: 'Cerrar', cls: 'btn-secondary', action: () => App.closeModal() }
+        { text: 'Descargar documento(s)', cls: 'btn-blue', action: () => downloadSoporte(item.id_horario) }
       ]);
     }
   }
@@ -3477,15 +3581,28 @@ const HorariosModule = (() => {
           </div>
         </div>
 
-        <div id="soporte-modal-preview" style="display:none; margin-top:var(--space-3); padding:10px 14px; background:var(--color-bg-secondary, rgba(255,255,255,0.04)); border:1px solid var(--color-border); border-radius:var(--radius-md); align-items:center; justify-content:space-between;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="soporte-preview-icon" style="font-size:18px;">📄</span>
-            <div>
-              <div id="soporte-preview-name" style="font-size:12px; font-weight:600; color:var(--text-primary);">archivo.pdf</div>
-              <div id="soporte-preview-size" style="font-size:11px; color:var(--text-muted);">0 KB</div>
+        <div id="soporte-modal-preview" style="display:none; margin-top:var(--space-3); flex-direction:column; gap:10px; padding:12px; background:var(--color-bg-secondary, rgba(255,255,255,0.04)); border:1px solid var(--color-border); border-radius:var(--radius-md);">
+          <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span id="soporte-preview-icon" style="font-size:20px;">📄</span>
+              <div>
+                <div id="soporte-preview-name" style="font-size:12.5px; font-weight:600; color:var(--text-primary); word-break:break-all;">archivo.pdf</div>
+                <div id="soporte-preview-size" style="font-size:11px; color:var(--text-muted);">0 KB</div>
+              </div>
             </div>
+            <button type="button" id="btn-remove-new-soporte" class="btn btn-outline btn-sm" style="color:#ef4444; border-color:rgba(239,68,68,0.3); font-size:11.5px; padding:3px 8px;">✕ Quitar</button>
           </div>
-          <button type="button" id="btn-remove-new-soporte" class="btn btn-outline btn-sm" style="color:#ef4444; border-color:rgba(239,68,68,0.3); font-size:11px; padding:2px 6px;">✕ Quitar</button>
+          <!-- Mini visualización para imagen -->
+          <div id="soporte-img-preview-container" style="display:none; text-align:center; padding:8px; background:rgba(0,0,0,0.03); border-radius:8px; border:1px dashed var(--color-border);">
+            <img id="soporte-preview-thumb" src="" alt="Miniatura de imagen cargada" style="max-height:130px; max-width:100%; object-fit:contain; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,0.15);" />
+          </div>
+          <!-- Botón de agregar/cambiar por otro documento si ya se agregó uno -->
+          <div style="display:flex; justify-content:flex-end; width:100%; border-top:1px dashed var(--color-border); padding-top:8px;">
+            <button type="button" id="btn-add-another-doc" class="btn btn-secondary btn-sm" style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M12 5v14M5 12h14"/></svg>
+              Cargar / Cambiar otro documento
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -3494,10 +3611,10 @@ const HorariosModule = (() => {
       'Cargar Soporte Documental',
       modalBody,
       [
-        { text: 'Cancelar', cls: 'btn-secondary', action: () => App.closeModal() },
+        { text: 'Cancelar', cls: 'btn-secondary', action: () => App.closeModal(true) },
         {
           text: 'Guardar Documento',
-          cls: 'btn-gold',
+          cls: 'btn-success',
           id: 'btn-save-soporte-modal',
           action: async () => {
             if (!pendingBase64 && !hasCurrent) {
@@ -3505,12 +3622,14 @@ const HorariosModule = (() => {
               return;
             }
             if (!pendingBase64 && hasCurrent) {
-              App.closeModal();
+              App.markFormClean?.();
+              App.closeModal(true);
               return;
             }
             try {
               const res = await API.updateHorarioSoporte(id, pendingBase64);
-              App.closeModal();
+              App.markFormClean?.();
+              App.closeModal(true);
               App.showToast(res.message || 'Soporte documental guardado exitosamente.', 'success');
               await loadData();
               loadStats();
@@ -3531,10 +3650,14 @@ const HorariosModule = (() => {
       const previewIcon = document.getElementById('soporte-preview-icon');
       const btnRemoveNew = document.getElementById('btn-remove-new-soporte');
       const btnDeleteCurrent = document.getElementById('btn-delete-soporte');
+      const btnAddAnother = document.getElementById('btn-add-another-doc');
 
       if (!dropzone || !fileInput) return;
 
       dropzone.onclick = () => fileInput.click();
+      if (btnAddAnother) {
+        btnAddAnother.onclick = () => fileInput.click();
+      }
 
       dropzone.ondragover = (e) => {
         e.preventDefault();
@@ -3576,7 +3699,20 @@ const HorariosModule = (() => {
             previewEl.style.display = 'flex';
             if (previewName) previewName.textContent = file.name;
             if (previewSize) previewSize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+            const isImage = file.type.startsWith('image/');
             if (previewIcon) previewIcon.textContent = file.type.includes('pdf') ? '📕' : '🖼️';
+
+            const thumbContainer = document.getElementById('soporte-img-preview-container');
+            const thumbImg = document.getElementById('soporte-preview-thumb');
+            if (thumbContainer && thumbImg) {
+              if (isImage) {
+                thumbImg.src = ev.target.result;
+                thumbContainer.style.display = 'block';
+              } else {
+                thumbImg.src = '';
+                thumbContainer.style.display = 'none';
+              }
+            }
           }
         };
         reader.readAsDataURL(file);
@@ -3588,6 +3724,10 @@ const HorariosModule = (() => {
           pendingFileName = '';
           fileInput.value = '';
           if (previewEl) previewEl.style.display = 'none';
+          const thumbContainer = document.getElementById('soporte-img-preview-container');
+          const thumbImg = document.getElementById('soporte-preview-thumb');
+          if (thumbContainer) thumbContainer.style.display = 'none';
+          if (thumbImg) thumbImg.src = '';
         };
       }
 
@@ -3596,7 +3736,8 @@ const HorariosModule = (() => {
           if (!confirm('¿Desea eliminar el soporte documental de este esquema?')) return;
           try {
             await API.updateHorarioSoporte(id, null);
-            App.closeModal();
+            App.markFormClean?.();
+            App.closeModal(true);
             App.showToast('Soporte documental eliminado.', 'success');
             await loadData();
             loadStats();
@@ -3808,30 +3949,55 @@ const HorariosModule = (() => {
               </div>
 
               <!-- Selector de Modo de Procesamiento y Actualización -->
-              <div style="background:var(--color-bg-secondary, rgba(255,255,255,0.03)); border:1.5px solid var(--color-border); border-radius:12px; padding:14px 16px; margin-top:14px;">
-                <label style="display:block; font-size:12.5px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">
-                  Modo de Procesamiento y Actualización:
-                </label>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                  <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; padding:9px 12px; border-radius:8px; border:1px solid rgba(22,163,74,0.3); background:rgba(22,163,74,0.05);">
-                    <input type="radio" name="hor-import-mode" value="fusion" checked style="margin-top:3px;" />
-                    <div style="font-size:12px; line-height:1.4;">
-                      <strong style="color:var(--text-primary);">Fusión y Actualización Inteligente (Recomendado)</strong>
-                      <div style="color:var(--text-secondary);">Actualiza los esquemas existentes por cédula y resolución/modalidad e inserta las nuevas autorizaciones.</div>
+              <div style="background:var(--color-bg-secondary, rgba(255,255,255,0.03)); border:1.5px solid var(--color-border); border-radius:12px; padding:16px; margin-top:16px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:6px;">
+                  <label style="font-size:13px; font-weight:700; color:var(--text-primary); display:flex; align-items:center; gap:6px; margin:0;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:#16a34a;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    Modo de Procesamiento y Actualización:
+                  </label>
+                  <span style="font-size:11.5px; color:var(--text-muted);">Seleccione cómo procesar las filas del Excel</span>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <!-- Tarjeta 1: Fusión y Actualización Inteligente (Recomendado) -->
+                  <label class="import-mode-card is-active">
+                    <input type="radio" name="hor-import-mode" value="fusion" checked style="margin-top:4px; accent-color:#16a34a; transform:scale(1.15);" />
+                    <div style="font-size:12px; line-height:1.45; flex:1;">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                        <strong style="color:var(--text-primary); font-size:13px;">Fusión y Actualización Inteligente</strong>
+                        <span class="badge" style="background:rgba(22,163,74,0.15); color:#16a34a; border:1px solid rgba(22,163,74,0.3); font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:12px;">★ Recomendada para Actualizar Información</span>
+                      </div>
+                      <div style="color:var(--text-secondary); margin-bottom:6px;">
+                        <strong>¿Qué hace esta opción?</strong> Es la opción ideal para <strong>actualizar la información</strong> de funcionarios existentes. Identifica a cada servidor por su <strong>cédula</strong> y actualiza sus datos oficiales (resolución, vigencia, prórroga, modalidad de teletrabajo o franja horaria) con las novedades del nuevo archivo, <em>sin duplicar personas ni perder su historial</em>. Además, si el Excel contiene nuevos servidores públicos, los ingresa automáticamente.
+                      </div>
                     </div>
                   </label>
-                  <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; padding:9px 12px; border-radius:8px; border:1px solid var(--color-border); background:var(--color-bg-primary);">
-                    <input type="radio" name="hor-import-mode" value="solo_nuevos" style="margin-top:3px;" />
-                    <div style="font-size:12px; line-height:1.4;">
-                      <strong style="color:var(--text-primary);">Solo Nuevos Registros</strong>
-                      <div style="color:var(--text-secondary);">Conserva intactos los esquemas ya existentes y solo agrega servidores que no registren esquema previo.</div>
+
+                  <!-- Tarjeta 2: Solo Nuevos Registros -->
+                  <label class="import-mode-card">
+                    <input type="radio" name="hor-import-mode" value="solo_nuevos" style="margin-top:4px; accent-color:#16a34a; transform:scale(1.15);" />
+                    <div style="font-size:12px; line-height:1.45; flex:1;">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                        <strong style="color:var(--text-primary); font-size:13px;">Solo Nuevos Registros</strong>
+                        <span class="badge" style="background:rgba(59,130,246,0.1); color:#2563eb; border:1px solid rgba(59,130,246,0.25); font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:12px;">Conservar Existentes</span>
+                      </div>
+                      <div style="color:var(--text-secondary);">
+                        Conserva intactos todos los esquemas ya guardados en el sistema sin modificar ninguna información previa. Únicamente agrega a aquellos servidores que ingresan por primera vez.
+                      </div>
                     </div>
                   </label>
-                  <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; padding:9px 12px; border-radius:8px; border:1px solid rgba(239,68,68,0.25); background:rgba(239,68,68,0.03);">
-                    <input type="radio" name="hor-import-mode" value="reemplazar" style="margin-top:3px;" />
-                    <div style="font-size:12px; line-height:1.4;">
-                      <strong style="color:#ef4444;">Reemplazo Integral Consolidado</strong>
-                      <div style="color:var(--text-secondary);">Sustituye la totalidad de esquemas con el nuevo corte oficial completo del archivo.</div>
+
+                  <!-- Tarjeta 3: Reemplazo Integral Consolidado -->
+                  <label class="import-mode-card" style="border-color:rgba(239,68,68,0.25);">
+                    <input type="radio" name="hor-import-mode" value="reemplazar" style="margin-top:4px; accent-color:#ef4444; transform:scale(1.15);" />
+                    <div style="font-size:12px; line-height:1.45; flex:1;">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                        <strong style="color:#ef4444; font-size:13px;">Reemplazo Integral Consolidado</strong>
+                        <span class="badge" style="background:rgba(239,68,68,0.1); color:#ef4444; border:1px solid rgba(239,68,68,0.25); font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:12px;">Sustitución Total</span>
+                      </div>
+                      <div style="color:var(--text-secondary);">
+                        Sustituye la totalidad de los esquemas en el sistema por el nuevo corte oficial completo del archivo cargado. Úselo únicamente cuando se emite una reestructuración institucional total.
+                      </div>
                     </div>
                   </label>
                 </div>
@@ -3844,8 +4010,8 @@ const HorariosModule = (() => {
         </div>
 
         <div class="modal-footer" id="hor-import-footer" style="padding: 16px 24px; display:flex; justify-content:flex-end; gap:12px; border-top: 1px solid var(--color-border);">
-          <button type="button" class="btn btn-gold" id="btn-confirm-hor-import" disabled style="display:inline-flex; align-items:center; gap:8px;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
+          <button type="button" class="btn btn-success" id="btn-confirm-hor-import" disabled style="display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important; color:#fff !important; font-weight:700; border:1px solid #16a34a !important; box-shadow:0 4px 14px rgba(22,163,74,0.35);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px;">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
             <span id="btn-confirm-hor-text">Confirmar Importación</span>
@@ -3855,6 +4021,8 @@ const HorariosModule = (() => {
     `;
 
     document.body.appendChild(overlay);
+
+    let isImportCompleted = false;
 
     const closeBtn = overlay.querySelector('#btn-close-hor-import');
     const cancelBtn = overlay.querySelector('#btn-cancel-hor-import') || closeBtn;
@@ -3870,9 +4038,27 @@ const HorariosModule = (() => {
     const resultDiv = overlay.querySelector('#hor-import-result');
     const modalFooter = overlay.querySelector('#hor-import-footer');
 
-    const closeModal = () => overlay.remove();
+    // Manejo de advertencia de pérdida de carga pendiente al cerrar
+    const closeModal = () => {
+      if (!isImportCompleted && selectedFile) {
+        const confirmExit = confirm(
+          `Tienes el archivo "${selectedFile.name}" cargado y listo para importar.\n\nSi decides salir ahora, se descartará la carga pendiente. ¿Deseas salir de todas formas?`
+        );
+        if (!confirmExit) return;
+      }
+      overlay.remove();
+    };
+
     closeBtn.addEventListener('click', closeModal);
     cancelBtn?.addEventListener('click', closeModal);
+
+    // Cambio interactivo visual en tarjetas de modo
+    overlay.querySelectorAll('input[name="hor-import-mode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        overlay.querySelectorAll('.import-mode-card').forEach(card => card.classList.remove('is-active'));
+        radio.closest('.import-mode-card')?.classList.add('is-active');
+      });
+    });
 
     const resetSelection = () => {
       selectedFile = null;
@@ -4289,6 +4475,23 @@ const HorariosModule = (() => {
             Aceptar
           </button>
         `;
+
+        isImportCompleted = true;
+
+        if (closeBtn) {
+          closeBtn.disabled = false;
+          closeBtn.title = 'Cerrar ventana y actualizar vista';
+          closeBtn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;flex-shrink:0;" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <span>Cerrar</span>
+          `;
+          closeBtn.onclick = async () => {
+            overlay.remove();
+            App.showToast(`Carga masiva finalizada: ${resumen.insertados || 0} creados, ${resumen.actualizados || 0} actualizados.`, 'success');
+            await loadData();
+            loadStats();
+          };
+        }
 
         const acceptBtn = modalFooter.querySelector('#btn-accept-hor-import');
         acceptBtn.addEventListener('click', async () => {

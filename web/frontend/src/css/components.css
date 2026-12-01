@@ -14743,3 +14743,65 @@ select[id^="hor-filter-"] {
     opacity: 1;
   }
 }
+
+/* ─── Botón Azul Primario para Descargas y Acciones Especiales ───────────── */
+.btn-blue {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1) !important;
+}
+
+.btn-blue:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%) !important;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45) !important;
+  transform: translateY(-1.5px) !important;
+}
+
+.btn-blue:active {
+  transform: translateY(0) scale(0.98) !important;
+}
+
+/* ─── Tarjetas Interactivas de Modo de Procesamiento Carga Masiva ──────────── */
+.import-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg-primary, #ffffff);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.import-mode-card:hover {
+  border-color: rgba(22, 163, 74, 0.45);
+  background: rgba(22, 163, 74, 0.02);
+  transform: translateY(-1px);
+}
+
+.import-mode-card.is-active,
+.import-mode-card:has(input[type="radio"]:checked) {
+  border-color: #16a34a !important;
+  background: rgba(22, 163, 74, 0.06) !important;
+  box-shadow: 0 2px 10px rgba(22, 163, 74, 0.12) !important;
+}
+
+[data-theme="dark"] .import-mode-card {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="dark"] .import-mode-card.is-active,
+[data-theme="dark"] .import-mode-card:has(input[type="radio"]:checked) {
+  border-color: #22c55e !important;
+  background: rgba(34, 197, 94, 0.1) !important;
+}

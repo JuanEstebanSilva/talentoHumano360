@@ -32,11 +32,14 @@ if (!process.env.DATABASE_URL) {
       }
     } catch (_) {}
   }
-  // Resolver DB_PORT automáticamente para desarrollo local (Docker usa 5434 por defecto)
+  // Resolver DB_PORT automáticamente para desarrollo local (Docker usa 5434 o 5432 por defecto)
   if (!process.env.DB_PORT) {
     if (process.env.POSTGRES_PORT) {
-      const p = parseInt(process.env.POSTGRES_PORT.split(':')[0], 10);
-      if (!isNaN(p)) process.env.DB_PORT = String(p);
+      const parts = process.env.POSTGRES_PORT.split(':');
+      // Soporta formatos: '127.0.0.1:5432:5432', '5434:5432' o '5432'
+      const hostPort = parts.length === 3 ? parts[1] : parts[0];
+      const p = parseInt(hostPort, 10);
+      if (!isNaN(p) && p > 0) process.env.DB_PORT = String(p);
     } else {
       process.env.DB_PORT = '5434';
     }
