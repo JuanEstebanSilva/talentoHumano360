@@ -1138,6 +1138,7 @@ const App = (() => {
     if (!overlay) return;
 
     document.querySelector('.modal-header-consecutivo')?.remove();
+    document.querySelectorAll('.t360-time-popover').forEach((el) => el.remove());
 
     if (document.getElementById('modal-title')?.textContent === 'Mi Perfil') {
       const user = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;

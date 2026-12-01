@@ -1485,16 +1485,16 @@ const HorariosModule = (() => {
 
               <!-- Selector de Franjas Predefinidas -->
               <div class="form-group floating-group is-floated" style="margin-bottom:10px;">
-                <select id="select-franja-preset" class="form-select font-bold">
+                <select id="select-franja-preset" class="filter-select form-select font-bold" aria-label="Franja Horaria Predefinida">
                   <option value="" disabled ${!item?.franja_ingreso ? 'selected' : ''}>-- Seleccione una Franja Concertada --</option>
                   <option value="8:00 AM a 12:00 M y 1:00 PM a 5:00 PM" data-dur="8 horas / día (40h semanales)">8:00 AM - 12:00 M / 1:00 PM - 5:00 PM (8h/día, 40h semanales)</option>
                   <option value="7:00 AM a 12:00 M y 1:30 PM a 4:30 PM" data-dur="8 horas / día (40h semanales)">7:00 AM - 12:00 M / 1:30 PM - 4:30 PM (8h/día, 40h semanales)</option>
                   <option value="7:30 AM a 12:30 PM y 1:30 PM a 4:30 PM" data-dur="8 horas / día (40h semanales)">7:30 AM - 12:30 PM / 1:30 PM - 4:30 PM (8h/día, 40h semanales)</option>
                   <option value="7:00 AM a 1:00 PM y 2:00 PM a 4:00 PM" data-dur="8 horas / día (40h semanales)">7:00 AM - 1:00 PM / 2:00 PM - 4:00 PM (8h/día, 40h semanales)</option>
                   <option value="8:00 AM a 1:00 PM y 2:00 PM a 5:00 PM" data-dur="8 horas / día (40h semanales)">8:00 AM - 1:00 PM / 2:00 PM - 5:00 PM (8h/día, 40h semanales)</option>
-                  <option value="__custom__">⚙️ Otra franja personalizada (Calculadora automática de horas)</option>
+                  <option value="__custom__">Otra franja personalizada (Calculadora automática de horas)</option>
                 </select>
-                <label for="select-franja-preset" class="form-label">Franja Horaria Predefinida (Seleccionable)</label>
+                <label for="select-franja-preset" class="form-label">Franja Horaria Predefinida (Desplegable)</label>
               </div>
 
               <div style="margin-bottom:12px;">
@@ -1506,27 +1506,134 @@ const HorariosModule = (() => {
                 </div>
               </div>
 
-              <!-- Calculadora personalizada de horas -->
-              <div id="custom-franja-builder" style="display:none; background:rgba(255,255,255,0.03); border:1px solid var(--color-border); border-radius:8px; padding:12px; margin-bottom:12px;">
-                <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-                  <span>⏱️</span> Configurar Horario Personalizado (Cálculo Automático)
+              <!-- Calculadora personalizada de horas con identidad institucional Boyacá -->
+              <div id="custom-franja-builder" class="t360-franja-builder" style="display:none;">
+                <div class="t360-franja-builder-header">
+                  <div class="t360-franja-builder-title">
+                    <span class="t360-franja-builder-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15.5 14"></polyline>
+                      </svg>
+                    </span>
+                    <span>Configurar Horario Personalizado</span>
+                  </div>
+                  <span id="t360-franja-live-pill" class="t360-franja-live-pill">8h / día · 40h / sem</span>
                 </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                  <div>
-                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Mañana: Entrada</label>
-                    <input type="time" id="custom-franja-m-in" class="form-input" value="08:00" style="padding:6px 10px; font-size:12px;" />
+
+                <div class="t360-franja-blocks">
+                  <!-- Bloque Mañana -->
+                  <div class="t360-franja-block">
+                    <div class="t360-franja-block-head t360-franja-block-head--am">
+                      <span class="t360-franja-block-head-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M17 18a5 5 0 0 0-10 0"></path>
+                          <line x1="12" y1="9" x2="12" y2="2"></line>
+                          <line x1="4.22" y1="10.22" x2="5.64" y2="11.64"></line>
+                          <line x1="1" y1="18" x2="3" y2="18"></line>
+                          <line x1="21" y1="18" x2="23" y2="18"></line>
+                          <line x1="18.36" y1="11.64" x2="19.78" y2="10.22"></line>
+                          <line x1="23" y1="22" x2="1" y2="22"></line>
+                        </svg>
+                        Jornada Mañana
+                      </span>
+                      <span id="t360-subtotal-am" class="t360-franja-block-subtotal">4h</span>
+                    </div>
+                    <div class="t360-franja-pair">
+                      <div class="t360-time-field">
+                        <span class="t360-time-field-label">Entrada</span>
+                        <input type="hidden" id="custom-franja-m-in" value="08:00" />
+                        <button type="button" class="t360-time-trigger" data-time-target="custom-franja-m-in" data-time-label="Mañana · Entrada" aria-haspopup="dialog" aria-expanded="false">
+                          <span class="t360-time-trigger-left">
+                            <span class="t360-time-clock-badge" aria-hidden="true">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 13.5"></polyline></svg>
+                            </span>
+                            <span class="t360-time-value-wrap">
+                              <span class="t360-time-digits">08:00</span>
+                              <span class="t360-time-period">a. m.</span>
+                            </span>
+                          </span>
+                          <svg class="t360-time-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                      </div>
+                      <span class="t360-franja-arrow" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                      </span>
+                      <div class="t360-time-field">
+                        <span class="t360-time-field-label">Salida</span>
+                        <input type="hidden" id="custom-franja-m-out" value="12:00" />
+                        <button type="button" class="t360-time-trigger" data-time-target="custom-franja-m-out" data-time-label="Mañana · Salida" aria-haspopup="dialog" aria-expanded="false">
+                          <span class="t360-time-trigger-left">
+                            <span class="t360-time-clock-badge" aria-hidden="true">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 13.5"></polyline></svg>
+                            </span>
+                            <span class="t360-time-value-wrap">
+                              <span class="t360-time-digits">12:00</span>
+                              <span class="t360-time-period">m.</span>
+                            </span>
+                          </span>
+                          <svg class="t360-time-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Mañana: Salida</label>
-                    <input type="time" id="custom-franja-m-out" class="form-input" value="12:00" style="padding:6px 10px; font-size:12px;" />
-                  </div>
-                  <div>
-                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Tarde: Entrada</label>
-                    <input type="time" id="custom-franja-t-in" class="form-input" value="13:00" style="padding:6px 10px; font-size:12px;" />
-                  </div>
-                  <div>
-                    <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:3px;">Tarde: Salida</label>
-                    <input type="time" id="custom-franja-t-out" class="form-input" value="17:00" style="padding:6px 10px; font-size:12px;" />
+
+                  <!-- Bloque Tarde -->
+                  <div class="t360-franja-block">
+                    <div class="t360-franja-block-head t360-franja-block-head--pm">
+                      <span class="t360-franja-block-head-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <circle cx="12" cy="12" r="5"></circle>
+                          <line x1="12" y1="1" x2="12" y2="3"></line>
+                          <line x1="12" y1="21" x2="12" y2="23"></line>
+                          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                          <line x1="1" y1="12" x2="3" y2="12"></line>
+                          <line x1="21" y1="12" x2="23" y2="12"></line>
+                          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        Jornada Tarde
+                      </span>
+                      <span id="t360-subtotal-pm" class="t360-franja-block-subtotal">4h</span>
+                    </div>
+                    <div class="t360-franja-pair">
+                      <div class="t360-time-field">
+                        <span class="t360-time-field-label">Entrada</span>
+                        <input type="hidden" id="custom-franja-t-in" value="13:00" />
+                        <button type="button" class="t360-time-trigger" data-time-target="custom-franja-t-in" data-time-label="Tarde · Entrada" aria-haspopup="dialog" aria-expanded="false">
+                          <span class="t360-time-trigger-left">
+                            <span class="t360-time-clock-badge" aria-hidden="true">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 13.5"></polyline></svg>
+                            </span>
+                            <span class="t360-time-value-wrap">
+                              <span class="t360-time-digits">01:00</span>
+                              <span class="t360-time-period">p. m.</span>
+                            </span>
+                          </span>
+                          <svg class="t360-time-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                      </div>
+                      <span class="t360-franja-arrow" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                      </span>
+                      <div class="t360-time-field">
+                        <span class="t360-time-field-label">Salida</span>
+                        <input type="hidden" id="custom-franja-t-out" value="17:00" />
+                        <button type="button" class="t360-time-trigger" data-time-target="custom-franja-t-out" data-time-label="Tarde · Salida" aria-haspopup="dialog" aria-expanded="false">
+                          <span class="t360-time-trigger-left">
+                            <span class="t360-time-clock-badge" aria-hidden="true">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 13.5"></polyline></svg>
+                            </span>
+                            <span class="t360-time-value-wrap">
+                              <span class="t360-time-digits">05:00</span>
+                              <span class="t360-time-period">p. m.</span>
+                            </span>
+                          </span>
+                          <svg class="t360-time-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1862,11 +1969,80 @@ const HorariosModule = (() => {
     });
 
     // 3. Selección y Cálculo Automático de Franja Horaria para Horario Flexible
+    //    con Selector de Hora Institucional Boyacá (reemplaza el input[type="time"] nativo)
     const selectFranja = document.getElementById('select-franja-preset');
     const franjaInput = document.getElementById('franja-ingreso');
     const durInput = document.getElementById('horario-duracion-texto');
     const customBuilder = document.getElementById('custom-franja-builder');
     const franjaButtons = document.querySelectorAll('.chip-franja');
+    const timeTriggers = document.querySelectorAll('.t360-time-trigger');
+
+    let activeTimePopover = null;
+    let activeTimeTrigger = null;
+    let cleanupTimePopoverListeners = null;
+
+    function closeT360TimePicker() {
+      if (activeTimePopover) {
+        activeTimePopover.remove();
+        activeTimePopover = null;
+      }
+      if (activeTimeTrigger) {
+        activeTimeTrigger.classList.remove('is-open');
+        activeTimeTrigger.setAttribute('aria-expanded', 'false');
+        activeTimeTrigger = null;
+      }
+      if (typeof cleanupTimePopoverListeners === 'function') {
+        cleanupTimePopoverListeners();
+        cleanupTimePopoverListeners = null;
+      }
+    }
+
+    function parse24ToParts(val24) {
+      const parts = String(val24 || '08:00').split(':').map(Number);
+      const h24 = Number.isFinite(parts[0]) ? Math.max(0, Math.min(23, parts[0])) : 8;
+      const m = Number.isFinite(parts[1]) ? Math.max(0, Math.min(59, parts[1])) : 0;
+      const period = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return { h24, h12, m, period };
+    }
+
+    function partsTo24(h12, m, period) {
+      let h24 = h12 % 12;
+      if (period === 'PM') h24 += 12;
+      return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatTriggerDisplay(val24) {
+      const { h24, h12, m, period } = parse24ToParts(val24);
+      const digits = `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      const periodLabel = (h24 === 12 && m === 0) ? 'm.' : (period === 'PM' ? 'p. m.' : 'a. m.');
+      return { digits, periodLabel };
+    }
+
+    function formatOfficial12(val24) {
+      const { h24, h12, m, period } = parse24ToParts(val24);
+      const ampm = (h24 === 12 && m === 0) ? 'M' : period;
+      return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function syncTriggerVisual(inputId) {
+      const hiddenEl = document.getElementById(inputId);
+      const triggerEl = document.querySelector(`.t360-time-trigger[data-time-target="${inputId}"]`);
+      if (!hiddenEl || !triggerEl) return;
+      const { digits, periodLabel } = formatTriggerDisplay(hiddenEl.value);
+      const digitsEl = triggerEl.querySelector('.t360-time-digits');
+      const periodEl = triggerEl.querySelector('.t360-time-period');
+      if (digitsEl) digitsEl.textContent = digits;
+      if (periodEl) periodEl.textContent = periodLabel;
+    }
+
+    function formatHoursShort(totalMinutes) {
+      if (totalMinutes <= 0) return '0h';
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
 
     function applyFranjaSelection(franjaVal, durVal) {
       if (franjaInput && franjaVal) franjaInput.value = franjaVal;
@@ -1882,29 +2058,311 @@ const HorariosModule = (() => {
       const tIn = document.getElementById('custom-franja-t-in')?.value || '13:00';
       const tOut = document.getElementById('custom-franja-t-out')?.value || '17:00';
 
+      ['custom-franja-m-in', 'custom-franja-m-out', 'custom-franja-t-in', 'custom-franja-t-out'].forEach(syncTriggerVisual);
+
       const parseMin = (tStr) => {
         const parts = (tStr || '0:0').split(':').map(Number);
         return (parts[0] || 0) * 60 + (parts[1] || 0);
       };
 
-      const format12 = (tStr) => {
-        const parts = (tStr || '0:0').split(':').map(Number);
-        let h = parts[0] || 0;
-        const m = parts[1] || 0;
-        const ampm = h >= 12 ? (h === 12 ? 'M' : 'PM') : 'AM';
-        const h12 = h % 12 === 0 ? 12 : h % 12;
-        return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
-      };
+      const diffM = parseMin(mOut) - parseMin(mIn);
+      const diffT = parseMin(tOut) - parseMin(tIn);
+      const hasInvalidRange = diffM <= 0 || diffT <= 0;
 
-      const minM = Math.max(0, parseMin(mOut) - parseMin(mIn));
-      const minT = Math.max(0, parseMin(tOut) - parseMin(tIn));
+      const minM = Math.max(0, diffM);
+      const minT = Math.max(0, diffT);
       const totalMin = minM + minT;
       const hours = (totalMin / 60).toFixed(1).replace('.0', '');
       const weeklyHours = ((totalMin * 5) / 60).toFixed(1).replace('.0', '');
 
-      const textFranja = `${format12(mIn)} a ${format12(mOut)} y ${format12(tIn)} a ${format12(tOut)}`;
+      const subAm = document.getElementById('t360-subtotal-am');
+      const subPm = document.getElementById('t360-subtotal-pm');
+      const livePill = document.getElementById('t360-franja-live-pill');
+      if (subAm) subAm.textContent = diffM > 0 ? formatHoursShort(minM) : 'Revisar rango';
+      if (subPm) subPm.textContent = diffT > 0 ? formatHoursShort(minT) : 'Revisar rango';
+      if (livePill) {
+        if (hasInvalidRange) {
+          livePill.classList.add('is-warning');
+          livePill.textContent = `⚠ Salida debe ser mayor a entrada (${hours}h)`;
+        } else {
+          livePill.classList.remove('is-warning');
+          livePill.textContent = `✓ ${hours}h / día · ${weeklyHours}h / sem`;
+        }
+      }
+
+      const textFranja = `${formatOfficial12(mIn)} a ${formatOfficial12(mOut)} y ${formatOfficial12(tIn)} a ${formatOfficial12(tOut)}`;
       const textDur = `${hours} horas / día (${weeklyHours}h semanales)`;
       applyFranjaSelection(textFranja, textDur);
+    }
+
+    function openT360TimePicker(triggerBtn) {
+      const targetId = triggerBtn.getAttribute('data-time-target');
+      const contextLabel = triggerBtn.getAttribute('data-time-label') || 'Seleccionar Hora';
+      const hiddenInput = document.getElementById(targetId);
+      if (!hiddenInput) return;
+
+      // Si ya está abierto para este mismo botón, cerrar (toggle)
+      if (activeTimeTrigger === triggerBtn && activeTimePopover) {
+        closeT360TimePicker();
+        return;
+      }
+      closeT360TimePicker();
+
+      let stateTime = parse24ToParts(hiddenInput.value);
+
+      const popover = document.createElement('div');
+      popover.className = 't360-time-popover';
+      popover.setAttribute('role', 'dialog');
+      popover.setAttribute('aria-label', contextLabel);
+
+      const hoursHtml = Array.from({ length: 12 }, (_, idx) => {
+        const hVal = idx + 1;
+        const hStr = String(hVal).padStart(2, '0');
+        return `<button type="button" class="t360-tp-item ${stateTime.h12 === hVal ? 'is-selected' : ''}" data-tp-hour="${hVal}">${hStr}</button>`;
+      }).join('');
+
+      const minsHtml = Array.from({ length: 60 }, (_, mVal) => {
+        const mStr = String(mVal).padStart(2, '0');
+        const isQuarter = mVal % 15 === 0;
+        return `<button type="button" class="t360-tp-item ${isQuarter ? 'is-quarter' : ''} ${stateTime.m === mVal ? 'is-selected' : ''}" data-tp-min="${mVal}">${mStr}</button>`;
+      }).join('');
+
+      const quickMins = [0, 15, 30, 45];
+      const quickHtml = quickMins.map((qm) => {
+        const qStr = String(qm).padStart(2, '0');
+        return `<button type="button" class="t360-tp-quick-pill ${stateTime.m === qm ? 'is-active' : ''}" data-tp-qmin="${qm}">:${qStr}</button>`;
+      }).join('');
+
+      popover.innerHTML = `
+        <div class="t360-tp-header">
+          <div class="t360-tp-header-top">
+            <span class="t360-tp-context">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 13.5"></polyline></svg>
+              ${escHtml(contextLabel)}
+            </span>
+            <button type="button" class="t360-tp-close" aria-label="Cerrar selector de hora">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+          <div class="t360-tp-readout">
+            <span class="t360-tp-readout-time"></span>
+            <span class="t360-tp-readout-period"></span>
+          </div>
+        </div>
+
+        <div class="t360-tp-quickbar">
+          <span class="t360-tp-quickbar-label">Minutos:</span>
+          <div class="t360-tp-quickbar-pills">${quickHtml}</div>
+        </div>
+
+        <div class="t360-tp-columns-head">
+          <span>Hora</span>
+          <span>Min</span>
+          <span>Periodo</span>
+        </div>
+
+        <div class="t360-tp-columns">
+          <div class="t360-tp-col" data-tp-col="hour">${hoursHtml}</div>
+          <div class="t360-tp-col" data-tp-col="min">${minsHtml}</div>
+          <div class="t360-tp-period-col">
+            <button type="button" class="t360-tp-period-btn ${stateTime.period === 'AM' ? 'is-selected' : ''}" data-tp-period="AM">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"></path><line x1="12" y1="9" x2="12" y2="2"></line><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"></line><line x1="1" y1="18" x2="3" y2="18"></line><line x1="21" y1="18" x2="23" y2="18"></line><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"></line></svg>
+              <span class="t360-tp-period-main">a. m.</span>
+              <span class="t360-tp-period-sub">Mañana</span>
+            </button>
+            <button type="button" class="t360-tp-period-btn ${stateTime.period === 'PM' ? 'is-selected' : ''}" data-tp-period="PM">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
+              <span class="t360-tp-period-main">p. m.</span>
+              <span class="t360-tp-period-sub">Tarde</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="t360-tp-footer">
+          <span class="t360-tp-hint">Cálculo automático activo</span>
+          <button type="button" class="t360-tp-apply-btn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Aplicar
+          </button>
+        </div>
+      `;
+
+      document.body.appendChild(popover);
+      activeTimePopover = popover;
+      activeTimeTrigger = triggerBtn;
+      triggerBtn.classList.add('is-open');
+      triggerBtn.setAttribute('aria-expanded', 'true');
+
+      const positionPopover = () => {
+        if (!document.body.contains(triggerBtn)) {
+          closeT360TimePicker();
+          return;
+        }
+        const rect = triggerBtn.getBoundingClientRect();
+        const popW = popover.offsetWidth || 316;
+        const popH = popover.offsetHeight || 410;
+
+        // Auto-calibración ante html { zoom: var(--page-zoom, 0.90) } en Chromium moderno
+        const popRectVisual = popover.getBoundingClientRect();
+        const scale = (popW > 0 && popRectVisual.width > 0)
+          ? (popRectVisual.width / popW)
+          : (parseFloat(getComputedStyle(document.documentElement).zoom) || 1);
+
+        const triggerTop = rect.top / scale;
+        const triggerBottom = rect.bottom / scale;
+        const triggerLeft = rect.left / scale;
+        const vw = window.innerWidth / scale;
+        const vh = window.innerHeight / scale;
+        const margin = 12;
+
+        let top = triggerBottom + 8;
+        if (top + popH > vh - margin && triggerTop - popH - 8 >= margin) {
+          top = triggerTop - popH - 8;
+        } else if (top + popH > vh - margin) {
+          top = Math.max(margin, vh - popH - margin);
+        }
+
+        let left = triggerLeft;
+        if (left + popW > vw - margin) {
+          left = Math.max(margin, vw - popW - margin);
+        }
+        left = Math.max(margin, left);
+
+        popover.style.top = `${Math.round(top)}px`;
+        popover.style.left = `${Math.round(left)}px`;
+      };
+
+      const updatePopoverUI = (scrollToSelected = false) => {
+        const val24 = partsTo24(stateTime.h12, stateTime.m, stateTime.period);
+        hiddenInput.value = val24;
+        const { digits, periodLabel } = formatTriggerDisplay(val24);
+
+        const readoutTime = popover.querySelector('.t360-tp-readout-time');
+        const readoutPeriod = popover.querySelector('.t360-tp-readout-period');
+        if (readoutTime) readoutTime.textContent = digits;
+        if (readoutPeriod) readoutPeriod.textContent = periodLabel;
+
+        popover.querySelectorAll('[data-tp-hour]').forEach((b) => {
+          b.classList.toggle('is-selected', Number(b.getAttribute('data-tp-hour')) === stateTime.h12);
+        });
+        popover.querySelectorAll('[data-tp-min]').forEach((b) => {
+          b.classList.toggle('is-selected', Number(b.getAttribute('data-tp-min')) === stateTime.m);
+        });
+        popover.querySelectorAll('[data-tp-qmin]').forEach((b) => {
+          b.classList.toggle('is-active', Number(b.getAttribute('data-tp-qmin')) === stateTime.m);
+        });
+        popover.querySelectorAll('[data-tp-period]').forEach((b) => {
+          b.classList.toggle('is-selected', b.getAttribute('data-tp-period') === stateTime.period);
+        });
+
+        recalcCustomFranja();
+
+        if (scrollToSelected) {
+          const scrollColCenter = (colSel, itemSel) => {
+            const col = popover.querySelector(colSel);
+            const active = col?.querySelector(itemSel);
+            if (col && active) {
+              col.scrollTop = Math.max(0, active.offsetTop - col.clientHeight / 2 + active.clientHeight / 2);
+            }
+          };
+          scrollColCenter('[data-tp-col="hour"]', '.is-selected');
+          scrollColCenter('[data-tp-col="min"]', '.is-selected');
+        }
+      };
+
+      popover.addEventListener('click', (e) => {
+        const hourBtn = e.target.closest('[data-tp-hour]');
+        if (hourBtn) {
+          stateTime.h12 = Number(hourBtn.getAttribute('data-tp-hour'));
+          updatePopoverUI(false);
+          return;
+        }
+        const minBtn = e.target.closest('[data-tp-min]');
+        if (minBtn) {
+          stateTime.m = Number(minBtn.getAttribute('data-tp-min'));
+          updatePopoverUI(false);
+          return;
+        }
+        const qMinBtn = e.target.closest('[data-tp-qmin]');
+        if (qMinBtn) {
+          stateTime.m = Number(qMinBtn.getAttribute('data-tp-qmin'));
+          updatePopoverUI(true);
+          return;
+        }
+        const periodBtn = e.target.closest('[data-tp-period]');
+        if (periodBtn) {
+          stateTime.period = periodBtn.getAttribute('data-tp-period');
+          updatePopoverUI(false);
+          return;
+        }
+        if (e.target.closest('.t360-tp-close') || e.target.closest('.t360-tp-apply-btn')) {
+          closeT360TimePicker();
+        }
+      });
+
+      updatePopoverUI(true);
+      positionPopover();
+
+      const onOutsideMouseDown = (ev) => {
+        if (!popover.contains(ev.target) && !triggerBtn.contains(ev.target)) {
+          closeT360TimePicker();
+        }
+      };
+      const onKeyDown = (ev) => {
+        if (ev.key === 'Escape') {
+          ev.stopPropagation();
+          closeT360TimePicker();
+          triggerBtn.focus();
+        }
+      };
+      const onViewportChange = () => positionPopover();
+      const modalBodyEl = document.getElementById('modal-body');
+
+      setTimeout(() => {
+        document.addEventListener('mousedown', onOutsideMouseDown, true);
+        document.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('resize', onViewportChange);
+        modalBodyEl?.addEventListener('scroll', onViewportChange, { passive: true });
+      }, 0);
+
+      cleanupTimePopoverListeners = () => {
+        document.removeEventListener('mousedown', onOutsideMouseDown, true);
+        document.removeEventListener('keydown', onKeyDown, true);
+        window.removeEventListener('resize', onViewportChange);
+        modalBodyEl?.removeEventListener('scroll', onViewportChange);
+      };
+    }
+
+    timeTriggers.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openT360TimePicker(btn);
+      });
+    });
+
+    // Helper: si al editar existe una franja personalizada previa, precargar sus 4 horas
+    function tryHydrateCustomTimesFromText(text) {
+      const regex = /(\d{1,2}):(\d{2})\s*(AM|PM|M)\s*(?:a|-)\s*(\d{1,2}):(\d{2})\s*(AM|PM|M)\s*(?:y|\/)\s*(\d{1,2}):(\d{2})\s*(AM|PM|M)\s*(?:a|-)\s*(\d{1,2}):(\d{2})\s*(AM|PM|M)/i;
+      const m = String(text || '').match(regex);
+      if (!m) return;
+      const to24 = (hStr, mStr, ap) => {
+        const h12 = Number(hStr);
+        const min = Number(mStr);
+        const normAp = String(ap).toUpperCase();
+        const period = normAp === 'AM' ? 'AM' : 'PM';
+        return partsTo24(h12, min, period);
+      };
+      const ids = ['custom-franja-m-in', 'custom-franja-m-out', 'custom-franja-t-in', 'custom-franja-t-out'];
+      const vals = [
+        to24(m[1], m[2], m[3]),
+        to24(m[4], m[5], m[6]),
+        to24(m[7], m[8], m[9]),
+        to24(m[10], m[11], m[12])
+      ];
+      ids.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        if (el) el.value = vals[idx];
+      });
     }
 
     if (selectFranja) {
@@ -1915,11 +2373,14 @@ const HorariosModule = (() => {
           selectFranja.value = matchingOpt.value;
         } else {
           selectFranja.value = '__custom__';
+          tryHydrateCustomTimesFromText(curVal);
           if (customBuilder) customBuilder.style.display = 'block';
+          recalcCustomFranja();
         }
       }
 
       selectFranja.addEventListener('change', () => {
+        closeT360TimePicker();
         const val = selectFranja.value;
         if (val === '__custom__') {
           if (customBuilder) customBuilder.style.display = 'block';
@@ -1933,12 +2394,9 @@ const HorariosModule = (() => {
       });
     }
 
-    ['custom-franja-m-in', 'custom-franja-m-out', 'custom-franja-t-in', 'custom-franja-t-out'].forEach(id => {
-      document.getElementById(id)?.addEventListener('change', recalcCustomFranja);
-    });
-
     franjaButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
+        closeT360TimePicker();
         const franjaVal = btn.getAttribute('data-franja');
         const durVal = btn.getAttribute('data-dur') || '8 horas / día (40h semanales)';
         if (selectFranja) selectFranja.value = franjaVal;
