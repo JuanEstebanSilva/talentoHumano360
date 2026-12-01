@@ -377,6 +377,8 @@ const API = (() => {
       request('/viaticos/calcular-liquidacion', { method: 'POST', body: JSON.stringify(data) }),
     getViaticoSupport: (id) =>
       request(`/viaticos/${id}/soporte`),
+    updateViaticoSoporte: (id, soporte) =>
+      request(`/viaticos/${id}/soporte`, { method: 'PATCH', body: JSON.stringify({ soporte }) }),
 
     // Horarios y Modalidades de Trabajo
     getHorarios: (params = {}) => request('/horarios?' + new URLSearchParams(params)),

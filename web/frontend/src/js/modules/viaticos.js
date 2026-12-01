@@ -232,10 +232,206 @@ const ViaticosModule = (() => {
   };
 
   const PAISES_INTERNACIONAL = [
-    'Estados Unidos', 'España', 'México', 'Panamá', 'Brasil', 'Argentina',
-    'Chile', 'Perú', 'Ecuador', 'Francia', 'Alemania', 'Reino Unido',
-    'Canadá', 'Italia', 'Suiza', 'Costa Rica', 'Uruguay', 'Otro País'
+    'Afganistán', 'Albania', 'Alemania', 'Andorra', 'Angola', 'Antigua y Barbuda',
+    'Arabia Saudita', 'Argelia', 'Argentina', 'Armenia', 'Australia', 'Austria', 'Azerbaiyán',
+    'Bahamas', 'Bangladés', 'Barbados', 'Baréin', 'Bélgica', 'Belice', 'Benín',
+    'Bielorrusia', 'Birmania (Myanmar)', 'Bolivia', 'Bosnia y Herzegovina', 'Botsuana',
+    'Brasil', 'Brunéi', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Bután',
+    'Cabo Verde', 'Camboya', 'Camerún', 'Canadá', 'Catar', 'Chad', 'Chile', 'China',
+    'Chipre', 'Ciudad del Vaticano', 'Comoras', 'Corea del Norte', 'Corea del Sur',
+    'Costa de Marfil', 'Costa Rica', 'Croacia', 'Cuba',
+    'Dinamarca', 'Dominica', 'Ecuador', 'Egipto', 'El Salvador', 'Emiratos Árabes Unidos',
+    'Eritrea', 'Eslovaquia', 'Eslovenia', 'España', 'Estados Unidos', 'Estonia', 'Esuatini', 'Etiopía',
+    'Filipinas', 'Finlandia', 'Fiyi', 'Francia',
+    'Gabón', 'Gambia', 'Georgia', 'Ghana', 'Granada', 'Grecia', 'Guatemala', 'Guinea',
+    'Guinea Ecuatorial', 'Guinea-Bisáu', 'Guyana',
+    'Haití', 'Honduras', 'Hungría',
+    'India', 'Indonesia', 'Irak', 'Irán', 'Irlanda', 'Islandia', 'Islas Marshall',
+    'Islas Salomón', 'Israel', 'Italia',
+    'Jamaica', 'Japón', 'Jordania',
+    'Kazajistán', 'Kenia', 'Kirguistán', 'Kiribati', 'Kuwait',
+    'Laos', 'Lesoto', 'Letonia', 'Líbano', 'Liberia', 'Libia', 'Liechtenstein', 'Lituania', 'Luxemburgo',
+    'Macedonia del Norte', 'Madagascar', 'Malasia', 'Malaui', 'Maldivas', 'Malí', 'Malta',
+    'Marruecos', 'Mauricio', 'Mauritania', 'México', 'Micronesia', 'Moldavia', 'Mónaco',
+    'Mongolia', 'Montenegro', 'Mozambique',
+    'Namibia', 'Nauru', 'Nepal', 'Nicaragua', 'Níger', 'Nigeria', 'Noruega', 'Nueva Zelanda',
+    'Omán',
+    'Países Bajos', 'Pakistán', 'Palaos', 'Palestina', 'Panamá', 'Papúa Nueva Guinea',
+    'Paraguay', 'Perú', 'Polonia', 'Portugal',
+    'Reino Unido', 'República Centroafricana', 'República Checa', 'República del Congo',
+    'República Democrática del Congo', 'República Dominicana', 'Ruanda', 'Rumanía', 'Rusia',
+    'Samoa', 'San Cristóbal y Nieves', 'San Marino', 'San Vicente y las Granadinas',
+    'Santa Lucía', 'Santo Tomé y Príncipe', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leona',
+    'Singapur', 'Siria', 'Somalia', 'Sri Lanka', 'Sudáfrica', 'Sudán', 'Sudán del Sur',
+    'Suecia', 'Suiza', 'Surinam',
+    'Tailandia', 'Taiwán', 'Tanzania', 'Tayikistán', 'Timor Oriental', 'Togo', 'Tonga',
+    'Trinidad y Tobago', 'Túnez', 'Turkmenistán', 'Turquía', 'Tuvalu',
+    'Ucrania', 'Uganda', 'Uruguay', 'Uzbekistán',
+    'Vanuatu', 'Venezuela', 'Vietnam',
+    'Yemen', 'Yibuti',
+    'Zambia', 'Zimbabue',
+    'Otro País'
   ];
+
+  const COLOMBIA_FLAG_SVG = `
+    <span class="dest-flag-co" aria-hidden="true">
+      <svg viewBox="0 0 24 16" width="24" height="16" xmlns="http://www.w3.org/2000/svg">
+        <rect width="24" height="8" y="0" fill="#FCD116"/>
+        <rect width="24" height="4" y="8" fill="#003893"/>
+        <rect width="24" height="4" y="12" fill="#CE1126"/>
+      </svg>
+    </span>`;
+
+  /** Formatea un monto numérico como "$8.000" para campos de entrada editables. */
+  function formatCOPInput(val, allowNegative = false) {
+    if (val === null || val === undefined || val === '') return '';
+    const num = typeof val === 'number' ? val : cleanMoneyNum(val);
+    if (num === null || isNaN(num)) return '';
+    const rounded = Math.round(num);
+    if (rounded < 0 && allowNegative) {
+      return '-$' + Math.abs(rounded).toLocaleString('es-CO');
+    }
+    return '$' + Math.abs(rounded).toLocaleString('es-CO');
+  }
+
+  /** Formatea en vivo un input monetario manteniendo el signo "$" y puntos de miles. */
+  function onCurrencyInput(el, options = {}) {
+    if (!el) return;
+    const allowNegative = Boolean(options.allowNegative);
+    const raw = String(el.value || '');
+    const selStart = el.selectionStart != null ? el.selectionStart : raw.length;
+    const digitsBeforeCursor = raw.slice(0, selStart).replace(/\D/g, '').length;
+
+    const isNeg = allowNegative && raw.trim().startsWith('-');
+    const digitsOnly = raw.replace(/\D/g, '');
+
+    if (!digitsOnly) {
+      el.value = isNeg ? '-$' : '';
+      if (typeof options.onChange === 'function') options.onChange(el);
+      return;
+    }
+
+    const num = parseInt(digitsOnly, 10);
+    const formattedDigits = Number.isFinite(num) ? num.toLocaleString('es-CO') : digitsOnly;
+    const nextVal = (isNeg ? '-$' : '$') + formattedDigits;
+
+    if (el.value !== nextVal) {
+      el.value = nextVal;
+      let newPos = nextVal.length;
+      if (digitsBeforeCursor === 0) {
+        newPos = isNeg ? 2 : 1;
+      } else {
+        let seen = 0;
+        for (let i = 0; i < nextVal.length; i++) {
+          if (/\d/.test(nextVal[i])) {
+            seen++;
+            if (seen === digitsBeforeCursor) {
+              newPos = i + 1;
+              break;
+            }
+          }
+        }
+      }
+      try { el.setSelectionRange(newPos, newPos); } catch (_) {}
+    }
+
+    if (typeof options.onChange === 'function') options.onChange(el);
+  }
+
+  /** Renderiza la tarjeta estética de hojas/dependencias detectadas en un Excel. */
+  function renderExcelSheetsPreviewHtml(sheetsInfo = []) {
+    if (!sheetsInfo || !sheetsInfo.length) return '';
+    const totalRows = sheetsInfo.reduce((acc, s) => acc + (s.rows || 0), 0);
+    return `
+      <div class="vit-sheets-summary-card">
+        <div class="vit-sheets-summary-head">
+          <span class="vit-sheets-summary-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            <span>${sheetsInfo.length} Dependencias / Hojas detectadas</span>
+          </span>
+          <span class="vit-sheets-summary-badge">${totalRows.toLocaleString('es-CO')} filas aprox.</span>
+        </div>
+        <div class="vit-sheets-pills-grid">
+          ${sheetsInfo.map(s => `
+            <span class="vit-sheet-pill" title="${escHtml(s.name)}: ${(s.rows || 0).toLocaleString('es-CO')} filas">
+              <span>${escHtml(s.name)}</span>
+              <span class="vit-sheet-pill-count">${(s.rows || 0).toLocaleString('es-CO')}</span>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  /** Construye el resumen detallado de carga masiva (estilo unificado con Horarios / Servidores Públicos). */
+  function buildBulkImportSummaryHtml({ fileName, resumen = {}, hojasProcesadas = [], errores = [], advertencias = [], pkgName = '', pkgYear = '' }) {
+    const totalFilas = resumen.totalFilas ?? resumen.insertados ?? 0;
+    const insertados = resumen.insertados ?? 0;
+    const actualizados = resumen.actualizados ?? 0;
+    const duplicados = resumen.duplicadosOmitidos ?? 0;
+    const omitidos = resumen.omitidos ?? 0;
+    const totalValor = resumen.totalValor ?? 0;
+    const numHojas = resumen.hojasProcesadas || (Array.isArray(hojasProcesadas) ? hojasProcesadas.length : 0);
+
+    return `
+      <div class="excel-success-banner">
+        <div class="excel-success-icon-badge">✅</div>
+        <h3 class="excel-success-title">¡Carga Masiva Aceptada y Procesada con Éxito!</h3>
+        <p class="excel-success-desc">
+          El archivo <strong>${escHtml(fileName || 'Excel institucional')}</strong> fue procesado e integrado correctamente
+          ${pkgName ? `en la carpeta <strong>${escHtml(pkgName)}</strong>${pkgYear ? ` (${escHtml(String(pkgYear))})` : ''}` : 'en el sistema'}.
+        </p>
+      </div>
+
+      <div class="excel-summary-box">
+        <div class="excel-summary-topbar">
+          <span class="excel-summary-heading">
+            <span>📊</span> Resumen de Operaciones Realizadas
+          </span>
+          <span class="badge badge--info excel-sheets-badge">
+            ${numHojas} Hoja(s) / Dependencia(s)
+          </span>
+        </div>
+
+        <div class="excel-kpi-grid">
+          <div class="excel-kpi-tile excel-kpi-tile--total">
+            <span class="excel-kpi-label">Filas Leídas</span>
+            <span class="excel-kpi-value">${Number(totalFilas).toLocaleString('es-CO')}</span>
+          </div>
+          <div class="excel-kpi-tile excel-kpi-tile--inserted">
+            <span class="excel-kpi-label">Nuevos Viáticos</span>
+            <span class="excel-kpi-value">${Number(insertados).toLocaleString('es-CO')}</span>
+          </div>
+          <div class="excel-kpi-tile excel-kpi-tile--updated">
+            <span class="excel-kpi-label">Actualizados</span>
+            <span class="excel-kpi-value">${Number(actualizados).toLocaleString('es-CO')}</span>
+          </div>
+          <div class="excel-kpi-tile excel-kpi-tile--provisional">
+            <span class="excel-kpi-label">Duplicados Omitidos</span>
+            <span class="excel-kpi-value">${Number(duplicados + omitidos).toLocaleString('es-CO')}</span>
+          </div>
+          <div class="excel-kpi-tile excel-kpi-tile--vacant">
+            <span class="excel-kpi-label">Valor Total COP</span>
+            <span class="excel-kpi-value" style="font-size: 13px;">${formatCOP(totalValor)}</span>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; padding: 10px 14px; background: rgba(16,185,129,0.08); border-left: 4px solid var(--color-green-accent); border-radius: 6px; font-size: 12.5px; color: var(--color-text-primary); line-height: 1.5;">
+          <strong style="color: var(--color-green-dark);">✓ Detalle de la operación:</strong>
+          Se incorporaron <strong>${Number(insertados).toLocaleString('es-CO')}</strong> comisiones nuevas, se actualizaron <strong>${Number(actualizados).toLocaleString('es-CO')}</strong> registros existentes${duplicados > 0 ? ` y se omitieron <strong>${Number(duplicados).toLocaleString('es-CO')}</strong> duplicados para conservar la integridad contable` : ''}.
+        </div>
+
+        ${(errores.length > 0 || advertencias.length > 0) ? `
+          <div class="excel-error-log-card" style="margin-top:14px;">
+            <strong class="excel-error-log-title">Observaciones / Novedades (${errores.length + advertencias.length}):</strong>
+            <ul class="excel-error-log-list">
+              ${[...advertencias, ...errores].slice(0, 25).map(e => `<li>${escHtml(typeof e === 'string' ? e : e.error || JSON.stringify(e))}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
 
   function isSinViaticoText(str) {
     if (!str) return false;
@@ -533,7 +729,7 @@ const ViaticosModule = (() => {
           </div>
         </div>
 
-        <!-- Tarjeta 3: Destino y Parámetros de Comisión -->
+        <!-- Tarjeta 3: Destino y Parámetros de Comisión (Imagen 12) -->
         <div class="adv-filter-card">
           <div class="adv-filter-card-header">
             <span class="adv-filter-emoji">📍</span>
@@ -545,19 +741,53 @@ const ViaticosModule = (() => {
               <select id="vit-filter-tipo-destino" class="filter-select">
                 <option value="">TODOS</option>
                 <option value="Nacional" ${current.tipoDestino === 'Nacional' ? 'selected' : ''}>Nacional</option>
-                <option value="Departamental" ${current.tipoDestino === 'Departamental' ? 'selected' : ''}>Departamental</option>
+                <option value="Departamental" ${current.tipoDestino === 'Departamental' ? 'selected' : ''}>Departamental (Boyacá)</option>
                 <option value="Internacional" ${current.tipoDestino === 'Internacional' ? 'selected' : ''}>Internacional</option>
               </select>
             </div>
-            <div class="adv-filter-field">
+
+            <!-- Solo Nacional / Departamental: Departamentos y luego Ciudades -->
+            <div class="adv-filter-field" id="vit-filter-depto-wrap" style="display:${['Nacional', 'Departamental'].includes(current.tipoDestino) ? 'block' : 'none'};">
+              <label>Departamento</label>
+              <select id="vit-filter-depto-dest" class="filter-select">
+                <option value="">TODOS LOS DEPARTAMENTOS</option>
+                ${Object.keys(COLOMBIA_GEO).sort((a, b) => {
+                  const aB = /boyac[aá]/i.test(a);
+                  const bB = /boyac[aá]/i.test(b);
+                  if (aB && !bB) return -1;
+                  if (!aB && bB) return 1;
+                  return a.localeCompare(b, 'es');
+                }).map(d => `<option value="${escHtml(d)}" ${current.deptoDestino === d ? 'selected' : ''}>${escHtml(d)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="adv-filter-field" id="vit-filter-ciudad-wrap" style="display:${['Nacional', 'Departamental'].includes(current.tipoDestino) ? 'block' : 'none'};">
+              <label>Ciudad / Municipio</label>
+              <select id="vit-filter-ciudad-dest" class="filter-select">
+                <!-- Poblado dinámicamente según el departamento -->
+              </select>
+            </div>
+
+            <!-- Solo Internacional: únicamente desplegable con País -->
+            <div class="adv-filter-field" id="vit-filter-pais-wrap" style="display:${current.tipoDestino === 'Internacional' ? 'block' : 'none'};">
+              <label>País de Destino</label>
+              <select id="vit-filter-pais-dest" class="filter-select">
+                <option value="">TODOS LOS PAÍSES</option>
+                ${PAISES_INTERNACIONAL.filter(p => p !== 'Otro País').map(p => `<option value="${escHtml(p)}" ${current.destino === p ? 'selected' : ''}>${escHtml(p)}</option>`).join('')}
+              </select>
+            </div>
+
+            <!-- Modo TODOS: selector general -->
+            <div class="adv-filter-field" id="vit-filter-general-dest-wrap" style="display:${!current.tipoDestino ? 'block' : 'none'};">
               <label>Municipio / Destino</label>
               <select id="vit-filter-destino" class="filter-select">
-                ${getDestinationOptionsHtml(current.tipoDestino || '', current.destino || '')}
+                ${getDestinationOptionsHtml('', current.destino || '')}
               </select>
               <div id="vit-filter-destino-custom-wrap" style="display:none; margin-top:8px;">
                 <input type="text" id="vit-filter-destino-custom" placeholder="Escriba el nombre del municipio o destino..." value="${escHtml(current.destino || '')}">
               </div>
             </div>
+
             <div class="adv-filter-field">
               <label>Número de Resolución</label>
               <input type="text" id="vit-filter-resolucion" placeholder="Ej: 0045, Res-2026..." value="${escHtml(current.numeroResolucion || '')}">
@@ -573,12 +803,12 @@ const ViaticosModule = (() => {
           </div>
           <div class="adv-filter-grid">
             <div class="adv-filter-field">
-              <label>Valor Total Mínimo ($)</label>
-              <input type="number" id="vit-filter-valor-min" placeholder="Ej: 100000" value="${escHtml(current.valorMin || '')}">
+              <label>Valor Total Mínimo ($ COP)</label>
+              <input type="text" inputmode="numeric" id="vit-filter-valor-min" placeholder="Ej: $100.000" value="${escHtml(current.valorMin ? formatCOPInput(current.valorMin) : '')}" oninput="ViaticosModule.onCurrencyInput(this)">
             </div>
             <div class="adv-filter-field">
-              <label>Valor Total Máximo ($)</label>
-              <input type="number" id="vit-filter-valor-max" placeholder="Ej: 2000000" value="${escHtml(current.valorMax || '')}">
+              <label>Valor Total Máximo ($ COP)</label>
+              <input type="text" inputmode="numeric" id="vit-filter-valor-max" placeholder="Ej: $2.000.000" value="${escHtml(current.valorMax ? formatCOPInput(current.valorMax) : '')}" oninput="ViaticosModule.onCurrencyInput(this)">
             </div>
             <div class="adv-filter-field">
               <label>Días Mínimos</label>
@@ -617,17 +847,26 @@ const ViaticosModule = (() => {
           const fSalidaHasta = document.getElementById('vit-filter-salida-hasta')?.value.trim();
           const fRegresoDesde = document.getElementById('vit-filter-regreso-desde')?.value.trim();
           const fRegresoHasta = document.getElementById('vit-filter-regreso-hasta')?.value.trim();
-          const tipoDestino = document.getElementById('vit-filter-tipo-destino')?.value;
-          
-          const destSelect = document.getElementById('vit-filter-destino');
-          let destino = destSelect ? destSelect.value.trim() : '';
-          if (destino === '__custom__') {
-            destino = document.getElementById('vit-filter-destino-custom')?.value.trim() || '';
+          const tipoDestino = document.getElementById('vit-filter-tipo-destino')?.value || '';
+
+          let deptoDestino = '';
+          let destino = '';
+          if (tipoDestino === 'Internacional') {
+            destino = document.getElementById('vit-filter-pais-dest')?.value.trim() || '';
+          } else if (tipoDestino === 'Nacional' || tipoDestino === 'Departamental') {
+            deptoDestino = document.getElementById('vit-filter-depto-dest')?.value.trim() || '';
+            destino = document.getElementById('vit-filter-ciudad-dest')?.value.trim() || '';
+          } else {
+            const destSelect = document.getElementById('vit-filter-destino');
+            destino = destSelect ? destSelect.value.trim() : '';
+            if (destino === '__custom__') {
+              destino = document.getElementById('vit-filter-destino-custom')?.value.trim() || '';
+            }
           }
 
           const numeroResolucion = document.getElementById('vit-filter-resolucion')?.value.trim();
-          const valorMin = document.getElementById('vit-filter-valor-min')?.value.trim();
-          const valorMax = document.getElementById('vit-filter-valor-max')?.value.trim();
+          const valorMinRaw = cleanMoneyNum(document.getElementById('vit-filter-valor-min')?.value);
+          const valorMaxRaw = cleanMoneyNum(document.getElementById('vit-filter-valor-max')?.value);
           const diasMin = document.getElementById('vit-filter-dias-min')?.value.trim();
           const diasMax = document.getElementById('vit-filter-dias-max')?.value.trim();
           const sortBy = document.getElementById('vit-filter-sort-by')?.value;
@@ -637,10 +876,11 @@ const ViaticosModule = (() => {
           if (fRegresoDesde) newFilters.fechaRegresoDesde = fRegresoDesde;
           if (fRegresoHasta) newFilters.fechaRegresoHasta = fRegresoHasta;
           if (tipoDestino) newFilters.tipoDestino = tipoDestino;
+          if (deptoDestino) newFilters.deptoDestino = deptoDestino;
           if (destino) newFilters.destino = destino;
           if (numeroResolucion) newFilters.numeroResolucion = numeroResolucion;
-          if (valorMin) newFilters.valorMin = valorMin;
-          if (valorMax) newFilters.valorMax = valorMax;
+          if (valorMinRaw !== null && !isNaN(valorMinRaw)) newFilters.valorMin = String(Math.round(valorMinRaw));
+          if (valorMaxRaw !== null && !isNaN(valorMaxRaw)) newFilters.valorMax = String(Math.round(valorMaxRaw));
           if (diasMin) newFilters.diasMin = diasMin;
           if (diasMax) newFilters.diasMax = diasMax;
           if (sortBy) newFilters.sortBy = sortBy;
@@ -671,9 +911,55 @@ const ViaticosModule = (() => {
       }
 
       const tipoDestinoSelect = modalEl.querySelector('#vit-filter-tipo-destino');
+      const deptoWrap = modalEl.querySelector('#vit-filter-depto-wrap');
+      const ciudadWrap = modalEl.querySelector('#vit-filter-ciudad-wrap');
+      const paisWrap = modalEl.querySelector('#vit-filter-pais-wrap');
+      const generalWrap = modalEl.querySelector('#vit-filter-general-dest-wrap');
+      const deptoSelect = modalEl.querySelector('#vit-filter-depto-dest');
+      const ciudadSelect = modalEl.querySelector('#vit-filter-ciudad-dest');
       const destSelect = modalEl.querySelector('#vit-filter-destino');
       const customWrap = modalEl.querySelector('#vit-filter-destino-custom-wrap');
       const customInput = modalEl.querySelector('#vit-filter-destino-custom');
+
+      const populateCiudadesDepto = (deptoVal, selectedCiudad = '') => {
+        if (!ciudadSelect) return;
+        let cities = [];
+        if (deptoVal && COLOMBIA_GEO[deptoVal]) {
+          cities = COLOMBIA_GEO[deptoVal].filter(c => c !== 'Otro municipio');
+        } else {
+          const allSet = new Set();
+          Object.values(COLOMBIA_GEO).forEach(arr => {
+            arr.forEach(c => { if (c !== 'Otro municipio') allSet.add(c); });
+          });
+          cities = Array.from(allSet).sort((a, b) => a.localeCompare(b, 'es'));
+        }
+        ciudadSelect.innerHTML = '<option value="">TODAS LAS CIUDADES / MUNICIPIOS</option>' +
+          cities.map(c => `<option value="${escHtml(c)}" ${c === selectedCiudad ? 'selected' : ''}>${escHtml(c)}</option>`).join('');
+      };
+
+      const syncTipoDestinoFilterUI = (isInitial = false) => {
+        const tipo = tipoDestinoSelect ? tipoDestinoSelect.value : '';
+        if (tipo === 'Internacional') {
+          if (deptoWrap) deptoWrap.style.display = 'none';
+          if (ciudadWrap) ciudadWrap.style.display = 'none';
+          if (generalWrap) generalWrap.style.display = 'none';
+          if (paisWrap) paisWrap.style.display = 'block';
+        } else if (tipo === 'Nacional' || tipo === 'Departamental') {
+          if (deptoWrap) deptoWrap.style.display = 'block';
+          if (ciudadWrap) ciudadWrap.style.display = 'block';
+          if (generalWrap) generalWrap.style.display = 'none';
+          if (paisWrap) paisWrap.style.display = 'none';
+          if (tipo === 'Departamental' && deptoSelect && !deptoSelect.value) {
+            deptoSelect.value = 'Boyacá';
+          }
+          populateCiudadesDepto(deptoSelect?.value || '', isInitial ? (current.destino || '') : '');
+        } else {
+          if (deptoWrap) deptoWrap.style.display = 'none';
+          if (ciudadWrap) ciudadWrap.style.display = 'none';
+          if (paisWrap) paisWrap.style.display = 'none';
+          if (generalWrap) generalWrap.style.display = 'block';
+        }
+      };
 
       const checkCustom = () => {
         if (!destSelect || !customWrap) return;
@@ -690,10 +976,16 @@ const ViaticosModule = (() => {
         destSelect.addEventListener('change', checkCustom);
       }
 
-      if (tipoDestinoSelect && destSelect) {
+      if (deptoSelect) {
+        deptoSelect.addEventListener('change', () => {
+          populateCiudadesDepto(deptoSelect.value, '');
+        });
+      }
+
+      if (tipoDestinoSelect) {
+        syncTipoDestinoFilterUI(true);
         tipoDestinoSelect.addEventListener('change', () => {
-          const curVal = destSelect.value === '__custom__' && customInput ? customInput.value : destSelect.value;
-          destSelect.innerHTML = getDestinationOptionsHtml(tipoDestinoSelect.value, curVal);
+          syncTipoDestinoFilterUI(false);
           checkCustom();
         });
       }
@@ -769,9 +1061,12 @@ const ViaticosModule = (() => {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
             ${(r.soporte || r.tieneSoporte) ? `
-            <button class="btn-action-soporte" onclick="ViaticosModule.viewSoporte(${r.id})" title="Ver Factura / Soporte Adjunto">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-            </button>` : ''}
+            <button class="btn-action-soporte btn-action-soporte--has-file" onclick="ViaticosModule.viewSoporte(${r.id})" title="Ver Soporte Documental Adjunto">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>` : (Auth.canEdit('viaticos') ? `
+            <button class="btn-action-soporte" onclick="ViaticosModule.openUploadSoporteModal(${r.id})" title="Adjuntar Soporte Documental">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>` : '')}
             ${Auth.canEdit('viaticos') ? `
             <button class="btn-action-edit" onclick="ViaticosModule.openEdit(${r.id})" title="Editar Viático">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -963,7 +1258,7 @@ const ViaticosModule = (() => {
               <input id="vf-secretaria" class="form-input ${r.persona ? 'field-locked-readonly input-locked-servidor' : ''}" placeholder="Secretaría..." enterkeyhint="next" value="${escHtml(r.secretaria||'')}" ${r.persona ? 'readonly' : ''} ${dis} />
             </div>
 
-            <div class="form-group span-2">
+            <div class="form-group">
               <label class="form-label" for="vf-telefono">Teléfono de Contacto (Opcional)</label>
               <input id="vf-telefono" class="form-input font-mono ${r.persona ? 'field-locked-readonly input-locked-servidor' : ''}" placeholder="Teléfono o celular..." enterkeyhint="next" value="${escHtml(r.telefono||'')}" ${r.persona ? 'readonly' : ''} ${dis} />
             </div>
@@ -974,15 +1269,15 @@ const ViaticosModule = (() => {
         <div id="tab-vit-comision" class="form-tab-pane" style="padding-top: 6px;">
           <div class="form-grid">
             <div class="form-group span-2">
-              <label class="form-label">Tipo de Desplazamiento</label>
+              <label class="form-label" style="font-size:0.9rem; margin-bottom:6px;">Tipo de Desplazamiento</label>
               <div class="dest-toggle-group">
                 <label class="dest-toggle-opt">
-                  <input type="radio" name="vf-tipo-dest" value="Nacional" ${!isIntl ? 'checked' : ''} onchange="ViaticosModule.onTipoDestinoChange('Nacional')" ${dis}>
-                  <span class="dest-toggle-pill">🇨🇴 Destino Nacional (Colombia)</span>
+                  <input type="radio" id="vf-dest-nac" name="vf-tipo-dest" value="Nacional" ${!isIntl ? 'checked' : ''} onchange="ViaticosModule.onTipoDestinoChange('Nacional')" ${dis}>
+                  <span class="dest-toggle-pill">${COLOMBIA_FLAG_SVG} Destino Nacional (Colombia)</span>
                 </label>
                 <label class="dest-toggle-opt">
-                  <input type="radio" name="vf-tipo-dest" value="Internacional" ${isIntl ? 'checked' : ''} onchange="ViaticosModule.onTipoDestinoChange('Internacional')" ${dis}>
-                  <span class="dest-toggle-pill">🌐 Destino Internacional</span>
+                  <input type="radio" id="vf-dest-int" name="vf-tipo-dest" value="Internacional" ${isIntl ? 'checked' : ''} onchange="ViaticosModule.onTipoDestinoChange('Internacional')" ${dis}>
+                  <span class="dest-toggle-pill"><span class="dest-globe-emoji" aria-hidden="true">🌎</span> Destino Internacional</span>
                 </label>
               </div>
             </div>
@@ -1020,7 +1315,7 @@ const ViaticosModule = (() => {
                 <label class="form-label">País de Destino</label>
                 <select id="vf-pais" class="filter-select" onchange="ViaticosModule.updateDestinoFinal()" ${dis}>
                   <option value="" disabled ${!r.destino ? 'selected' : ''}>Seleccione País...</option>
-                  ${PAISES_INTERNACIONAL.map(p => `<option value="${p}" ${r.destino && r.destino.includes(p) ? 'selected' : ''}>${p}</option>`).join('')}
+                  ${PAISES_INTERNACIONAL.map(p => `<option value="${escHtml(p)}" ${r.destino && r.destino.toLowerCase().includes(p.toLowerCase()) ? 'selected' : ''}>${escHtml(p)}</option>`).join('')}
                 </select>
               </div>
               <div class="form-group">
@@ -1029,16 +1324,17 @@ const ViaticosModule = (() => {
               </div>
             </div>
 
-            <div class="form-group span-2">
-              <label class="form-label required">Destino de la Comisión (Municipio / Ciudad / País)</label>
-              <input id="vf-destino" class="form-input" placeholder="Ej: Tunja, Boyacá / Bogotá D.C. / Pajarito, Yopal..." value="${escHtml(r.destino || '')}" oninput="ViaticosModule.onDestinoManualInput(this.value)" enterkeyhint="next" required />
-            </div>
+            <input type="hidden" id="vf-destino" value="${escHtml(r.destino || '')}" />
 
             <div class="form-group span-2">
               <div class="dest-preview-box">
-                <span class="dest-preview-icon">📍</span>
-                <span class="dest-preview-label">Destino Consolidado:</span>
-                <strong id="vf-dest-preview-text" class="dest-preview-val">${escHtml(r.destino || 'Sin definir')}</strong>
+                <div class="dest-preview-icon-badge" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </div>
+                <div class="dest-preview-body">
+                  <span class="dest-preview-label">Destino Consolidado</span>
+                  <strong id="vf-dest-preview-text" class="dest-preview-val">${escHtml(r.destino || 'Sin definir')}</strong>
+                </div>
               </div>
             </div>
 
@@ -1077,13 +1373,13 @@ const ViaticosModule = (() => {
 
             <div class="form-group span-2">
               <label class="form-label">Valor Diario Registrado ($ COP)</label>
-              <input id="vf-vdiario" class="form-input" type="number" min="0" placeholder="Ej: 180000" oninput="ViaticosModule.calcTotal()" style="font-weight:600;" value="${escHtml(r.valorDiario != null ? r.valorDiario : '')}" ${dis} />
+              <input id="vf-vdiario" class="form-input font-mono" type="text" inputmode="numeric" placeholder="Ej: $180.000" oninput="ViaticosModule.onCurrencyInput(this, { onChange: () => ViaticosModule.calcTotal() })" style="font-weight:700;" value="${escHtml(r.valorDiario != null ? formatCOPInput(r.valorDiario) : '')}" ${dis} />
               <div class="form-hint" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Valor de viático diario registrado para la comisión oficial.</div>
             </div>
 
             <div class="form-group span-2">
               <label class="form-label">Valor Total Registrado ($ COP)</label>
-              <input id="vf-vtotal" class="form-input" type="number" min="0" placeholder="Ej: 250000" oninput="ViaticosModule.onValorTotalManualChange()" style="background:rgba(40,135,27,0.08);border-color:rgba(40,135,27,0.3);color:var(--color-green-dark);font-weight:700;font-size:1.05rem;" value="${r.valorTotal != null ? r.valorTotal : ''}" ${dis} />
+              <input id="vf-vtotal" class="form-input font-mono" type="text" inputmode="numeric" placeholder="Ej: $250.000" oninput="ViaticosModule.onCurrencyInput(this, { onChange: () => ViaticosModule.onValorTotalManualChange() })" style="background:rgba(40,135,27,0.08);border-color:rgba(40,135,27,0.3);color:var(--color-green-dark);font-weight:800;font-size:1.05rem;" value="${escHtml(r.valorTotal != null ? formatCOPInput(r.valorTotal) : '')}" ${dis} />
               <div class="form-hint" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Calculado automáticamente (Días × Diario) o editable según acto administrativo.</div>
             </div>
 
@@ -1094,14 +1390,8 @@ const ViaticosModule = (() => {
 
             <div class="form-group">
               <label class="form-label">Saldo Presupuestal ($ COP)</label>
-              <input id="vf-saldo" class="form-input" type="number" step="1000" placeholder="Ej: 50000000" inputmode="numeric" enterkeyhint="next" value="${escHtml(r.saldo != null ? r.saldo : '')}" oninput="ViaticosModule.onSaldoManualInput()" ${dis} />
+              <input id="vf-saldo" class="form-input font-mono" type="text" inputmode="numeric" placeholder="Ej: $50.000.000" enterkeyhint="next" value="${escHtml(r.saldo != null ? formatCOPInput(r.saldo, true) : '')}" oninput="ViaticosModule.onCurrencyInput(this, { allowNegative: true, onChange: () => ViaticosModule.onSaldoManualInput() })" ${dis} />
               <div id="vf-saldo-hint" class="form-hint" style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Descontado automáticamente según valor total registrado.</div>
-            </div>
-
-            <div class="form-group span-2 autocomplete-wrapper">
-              <label class="form-label" for="vf-aprobado">Aprobado Por</label>
-              <input id="vf-aprobado" class="form-input" placeholder="Escriba nombre o cédula del funcionario que aprueba..." enterkeyhint="next" value="${escHtml(r.aprobadoPor||'')}" oninput="ViaticosModule.onAprobadoInput(this.value)" autocomplete="off" ${dis} />
-              <div id="vf-aprobado-autocomplete-list" class="autocomplete-dropdown" style="display:none;"></div>
             </div>
           </div>
         </div>
@@ -1123,15 +1413,11 @@ const ViaticosModule = (() => {
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
                 </svg>
                 <div class="file-upload-title">Haz clic o arrastra aquí la factura / soporte</div>
-                <div class="file-upload-desc">Formatos permitidos: PDF, PNG, JPG (Máx. 5MB)</div>
-                <input id="vf-file-input" type="file" accept=".pdf,image/png,image/jpeg" onchange="ViaticosModule.onFileSelected(event)" ${dis} />
+                <div class="file-upload-desc">Formatos permitidos: PDF, PNG, JPG, WebP (Máx. 5MB)</div>
+                <input id="vf-file-input" type="file" accept=".pdf,image/png,image/jpeg,image/webp" onchange="ViaticosModule.onFileSelected(event)" ${dis} />
               </div>
               <div id="vf-file-preview-area">
-                ${r.soporte ? `
-                  <div class="file-chip">
-                    <span>📄 Soporte adjunto cargado</span>
-                    <button type="button" class="file-chip-remove" onclick="ViaticosModule.removeUploadedFile()" title="Remover soporte">✕</button>
-                  </div>` : ''}
+                ${r.soporte ? buildFormSoportePreviewHtml('Documento de soporte actual', '', r.soporte) : ''}
               </div>
             </div>
 
@@ -1144,15 +1430,62 @@ const ViaticosModule = (() => {
       </div>`;
   }
 
+  function buildFormSoportePreviewHtml(fileName, sizeText, dataUrl) {
+    const isImage = /^data:image\//i.test(String(dataUrl || ''));
+    const isPdf = /^data:application\/pdf/i.test(String(dataUrl || ''));
+    return `
+      <div style="margin-top:10px; display:flex; flex-direction:column; gap:10px; padding:12px; background:var(--color-bg-secondary, rgba(255,255,255,0.04)); border:1px solid var(--color-border); border-radius:var(--radius-md);">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:20px;">${isPdf ? '📕' : isImage ? '🖼️' : '📄'}</span>
+            <div>
+              <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); word-break:break-all;">${escHtml(fileName || 'Soporte cargado')}</div>
+              ${sizeText ? `<div style="font-size:11px; color:var(--text-muted);">${escHtml(sizeText)}</div>` : ''}
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="ViaticosModule.removeUploadedFile()" style="color:#ef4444; border-color:rgba(239,68,68,0.3); font-size:11.5px; padding:3px 8px;">✕ Quitar</button>
+        </div>
+        ${isImage ? `
+          <div style="text-align:center; padding:8px; background:rgba(0,0,0,0.03); border-radius:8px; border:1px dashed var(--color-border);">
+            <img src="${dataUrl}" alt="Miniatura soporte" style="max-height:130px; max-width:100%; object-fit:contain; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,0.15);" />
+          </div>
+        ` : ''}
+        <div style="display:flex; justify-content:flex-end; width:100%; border-top:1px dashed var(--color-border); padding-top:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('vf-file-input')?.click()" style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M12 5v14M5 12h14"/></svg>
+            Cargar / Cambiar otro documento
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   // ─── Inicialización de Campos de Destino y Autocompletado ──────────────────
   function initFormHelpers(r = {}) {
     const deptoSelect = document.getElementById('vf-depto');
     const detalleInput = document.getElementById('vf-detalle-destino');
-    if (deptoSelect) {
+    const isIntl = document.querySelector('input[name="vf-tipo-dest"]:checked')?.value === 'Internacional';
+
+    if (isIntl && r.destino) {
+      const paisSelect = document.getElementById('vf-pais');
+      const ciudadIntlInput = document.getElementById('vf-ciudad-int');
+      const parts = String(r.destino).split(',').map(p => p.trim()).filter(Boolean);
+      const lastPart = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+      const matchedPais = PAISES_INTERNACIONAL.find(p =>
+        p.toLowerCase() === (lastPart || '').toLowerCase() ||
+        String(r.destino).toLowerCase().includes(p.toLowerCase())
+      );
+      if (paisSelect && matchedPais) {
+        paisSelect.value = matchedPais;
+      }
+      if (ciudadIntlInput && parts.length > 1) {
+        ciudadIntlInput.value = parts.slice(0, -1).join(', ');
+      }
+      updateDestinoFinal();
+    } else if (deptoSelect) {
       const rawDest = (r.destino || '').trim();
       const normDest = rawDest.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-      // Mapa de resolución de corregimientos y asentamientos especiales a municipios padres
       const CORREGIMIENTOS_PADRES = {
         'morca': { muni: 'Sogamoso', depto: 'Boyacá', detalle: 'Morcá' },
         'venecia': { muni: 'Sogamoso', depto: 'Boyacá', detalle: 'Venecia' },
@@ -1168,22 +1501,19 @@ const ViaticosModule = (() => {
         'la hoyada': { muni: 'Tunja', depto: 'Boyacá', detalle: 'La Hoyada' }
       };
 
+      let resolved = false;
       if (rawDest && CORREGIMIENTOS_PADRES[normDest]) {
         const info = CORREGIMIENTOS_PADRES[normDest];
         deptoSelect.value = info.depto;
         onDeptoChange(info.muni);
         if (detalleInput) detalleInput.value = info.detalle;
         updateDestinoFinal();
-        calcTotal();
-        onEstadoChange();
-        return;
-      }
-
-      if (rawDest && rawDest.includes(',')) {
+        resolved = true;
+      } else if (rawDest && rawDest.includes(',')) {
         const parts = rawDest.split(',').map(p => p.trim());
         if (parts.length >= 2) {
-          const deptoFound = Object.keys(COLOMBIA_GEO).find(d => 
-            d.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 
+          const deptoFound = Object.keys(COLOMBIA_GEO).find(d =>
+            d.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() ===
             parts[parts.length - 1].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
           );
           if (deptoFound) {
@@ -1197,7 +1527,6 @@ const ViaticosModule = (() => {
             }
             if (detalleInput && det) detalleInput.value = det;
 
-            // Encontrar municipio coincidente insensible a acentos
             const munis = COLOMBIA_GEO[deptoFound] || [];
             const cleanTarget = rawMuniPart.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             const muniFound = munis.find(m => {
@@ -1207,15 +1536,12 @@ const ViaticosModule = (() => {
             });
 
             onDeptoChange(muniFound || rawMuniPart);
-            calcTotal();
-            onEstadoChange();
-            return;
+            resolved = true;
           }
         }
       }
 
-      // Si no tiene coma, intentar resolver contra municipios de Boyacá directamente
-      if (rawDest) {
+      if (!resolved && rawDest) {
         const boyacaMunis = COLOMBIA_GEO['Boyacá'] || [];
         const cleanTarget = normDest;
         const muniFound = boyacaMunis.find(m => {
@@ -1226,13 +1552,11 @@ const ViaticosModule = (() => {
         if (muniFound) {
           deptoSelect.value = 'Boyacá';
           onDeptoChange(muniFound);
-          calcTotal();
-          onEstadoChange();
-          return;
+          resolved = true;
         }
       }
 
-      if (deptoSelect.value) {
+      if (!resolved && deptoSelect.value) {
         onDeptoChange();
       }
     }
@@ -1712,11 +2036,11 @@ const ViaticosModule = (() => {
 
   function calcTotal() {
     const dias = parseFloat(document.getElementById('vf-dias')?.value) || 0;
-    const daily = parseFloat(document.getElementById('vf-vdiario')?.value) || 0;
+    const daily = cleanMoneyNum(document.getElementById('vf-vdiario')?.value) || 0;
     const el = document.getElementById('vf-vtotal');
     if (el && (!el.value || el.dataset.autoCalculated === 'true')) {
       if (dias > 0 && daily > 0) {
-        el.value = Math.round(dias * daily);
+        el.value = formatCOPInput(Math.round(dias * daily));
         el.dataset.autoCalculated = 'true';
       }
     }
@@ -1780,10 +2104,9 @@ const ViaticosModule = (() => {
 
     if (saldoBase != null && !isNaN(saldoBase)) {
       saldoInput.dataset.saldoBase = String(saldoBase);
-      const currentVal = (saldoInput.value !== undefined && saldoInput.value !== null && saldoInput.value.trim() !== '' && !isNaN(parseFloat(saldoInput.value)))
-        ? parseFloat(saldoInput.value)
-        : null;
-      const vTotal = parseFloat(document.getElementById('vf-vtotal')?.value) || 0;
+      const parsedCur = cleanMoneyNum(saldoInput.value);
+      const currentVal = parsedCur !== null ? parsedCur : null;
+      const vTotal = cleanMoneyNum(document.getElementById('vf-vtotal')?.value) || 0;
 
       if (!currentFormIsEdit || currentVal === null || Math.abs(currentVal - saldoBase) < 0.01) {
         updateCalculatedSaldo();
@@ -1808,11 +2131,11 @@ const ViaticosModule = (() => {
     const saldoBase = parseFloat(saldoInput.dataset.saldoBase);
     if (isNaN(saldoBase)) return;
 
-    const vTotal = parseFloat(document.getElementById('vf-vtotal')?.value) || 0;
+    const vTotal = cleanMoneyNum(document.getElementById('vf-vtotal')?.value) || 0;
     // Permite saldos negativos si la comisión oficial supera la disponibilidad presupuestal
     const nuevoSaldo = Math.round(saldoBase - vTotal);
 
-    saldoInput.value = nuevoSaldo;
+    saldoInput.value = formatCOPInput(nuevoSaldo, true);
 
     if (nuevoSaldo < 0) {
       saldoInput.style.color = '#dc2626';
@@ -1871,7 +2194,7 @@ const ViaticosModule = (() => {
     }
   }
 
-  // ─── Manejo de Archivos y Soportes ────────────────────────────────────────
+  // ─── Manejo de Archivos y Soportes (Idéntico al módulo de Horarios) ──────
   function onFileSelected(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -1884,11 +2207,7 @@ const ViaticosModule = (() => {
       currentUploadedFile = e.target.result;
       const previewArea = document.getElementById('vf-file-preview-area');
       if (previewArea) {
-        previewArea.innerHTML = `
-          <div class="file-chip">
-            <span>📄 ${escHtml(file.name)} (${(file.size / 1024).toFixed(1)} KB)</span>
-            <button type="button" class="file-chip-remove" onclick="ViaticosModule.removeUploadedFile()" title="Remover archivo">✕</button>
-          </div>`;
+        previewArea.innerHTML = buildFormSoportePreviewHtml(file.name, `${(file.size / 1024).toFixed(1)} KB`, e.target.result);
       }
       App.showToast(`Archivo "${file.name}" cargado como soporte.`, 'success');
     };
@@ -1904,14 +2223,11 @@ const ViaticosModule = (() => {
     App.showToast('Soporte removido.', 'info');
   }
 
-  async function viewSoporte(id) {
-    let r = state.data.find(x => x.id === id);
-    if (!r) return;
-
+  async function ensureViaticoSoporteLoaded(r) {
+    if (!r) return null;
     if (!r.soporte && (r.tieneSoporte || r.tiene_soporte)) {
       try {
-        if (typeof App !== 'undefined' && App.showToast) App.showToast('Recuperando soporte documental...', 'info');
-        const res = await API.getViaticoSupport(id);
+        const res = await API.getViaticoSupport(r.id);
         if (res && res.soporte) {
           r.soporte = res.soporte;
         }
@@ -1919,47 +2235,364 @@ const ViaticosModule = (() => {
         console.error('Error al recuperar soporte:', err);
       }
     }
+    return r.soporte || null;
+  }
 
-    if (!r || !r.soporte) {
-      App.showToast('Este registro no tiene soporte adjunto.', 'info');
+  async function downloadSoporte(id) {
+    const item = state.data.find(x => String(x.id) === String(id));
+    if (!item) {
+      App.showToast('Viático no encontrado.', 'info');
+      return;
+    }
+    const soporte = await ensureViaticoSoporteLoaded(item);
+    if (!soporte) {
+      App.showToast('No hay soporte digital adjunto para descargar.', 'info');
       return;
     }
 
-    const soporteStr = String(r.soporte).trim();
-    const isImage = /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(soporteStr);
-    const isPdf = /^data:application\/pdf;base64,/i.test(soporteStr);
-    const isHttpsUrl = /^https:\/\/[^\s"'<>]+$/i.test(soporteStr);
+    if (soporte.startsWith('data:')) {
+      const a = document.createElement('a');
+      a.href = soporte;
+      let ext = 'bin';
+      if (soporte.startsWith('data:application/pdf')) ext = 'pdf';
+      else if (soporte.startsWith('data:image/png')) ext = 'png';
+      else if (soporte.startsWith('data:image/jpeg')) ext = 'jpg';
+      else if (soporte.startsWith('data:image/webp')) ext = 'webp';
 
-    if (!isImage && !isPdf && !isHttpsUrl) {
+      const cleanDoc = (item.documento || item.radicado || id).toString().replace(/[^a-zA-Z0-9_-]/g, '');
+      const cleanName = (item.persona || 'Servidor').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 25);
+      a.download = `Soporte_Viatico_${cleanName}_${cleanDoc}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      App.showToast('Descarga de soporte documental iniciada.', 'success');
+    } else {
+      window.open(soporte, '_blank', 'noopener,noreferrer');
+      App.showToast('Abriendo enlace de documento oficial...', 'info');
+    }
+  }
+
+  async function viewSoporte(id) {
+    let r = state.data.find(x => String(x.id) === String(id));
+    if (!r) return;
+
+    const soporteRaw = await ensureViaticoSoporteLoaded(r);
+    if (!soporteRaw) {
+      App.showToast('Este registro no tiene soporte documental digital adjunto.', 'info');
+      return;
+    }
+
+    const soporte = String(soporteRaw).trim();
+    const isPdf = /^data:application\/pdf;base64,/i.test(soporte);
+    const isImg = /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(soporte);
+    const isHttpsUrl = /^https:\/\/[^\s"'<>]+$/i.test(soporte);
+
+    if (!isImg && !isPdf && !isHttpsUrl) {
       App.showToast('El soporte adjunto no tiene un formato o protocolo seguro permitido.', 'warning');
       return;
     }
 
-    const radicadoSeguro = escHtml(r.radicado || 'Soporte');
+    const resTitle = r.numeroResolucion
+      ? `Resolución ${r.numeroResolucion}`
+      : (r.radicado || 'Soporte Documental');
 
-    if (isImage) {
-      App.openModal(`Soporte de Viático - ${radicadoSeguro}`, `
-        <div style="text-align:center;padding:var(--space-2);">
-          <img src="${soporteStr}" alt="Soporte de viático" style="max-width:100%;max-height:70vh;border-radius:var(--radius-md);box-shadow:0 8px 24px rgba(0,0,0,0.5);" />
-          <div style="margin-top:var(--space-4);">
-            <a href="${soporteStr}" download="soporte_${radicadoSeguro}.png" class="btn btn-primary btn-sm">Descargar Imagen</a>
+    const headerHtml = `
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:12px 16px; background:linear-gradient(135deg, rgba(22,163,74,0.08) 0%, rgba(217,119,6,0.08) 100%); border:1px solid rgba(22,163,74,0.25); border-radius:var(--radius-md); margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:40px; height:40px; border-radius:8px; background:linear-gradient(135deg, #16a34a 0%, #065f46 100%); display:flex; align-items:center; justify-content:center; color:#fff; font-size:18px; box-shadow:0 3px 8px rgba(22,163,74,0.3);">
+            ${isPdf ? '📄' : isImg ? '🖼️' : '📎'}
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:14px; color:var(--text-primary);">${escHtml(r.persona || 'Servidor Público')}</div>
+            <div style="font-size:11.5px; color:var(--text-muted);">
+              ${r.documento ? `C.C. ${escHtml(r.documento)} &bull; ` : ''}${escHtml(resTitle)} &bull; Destino: <strong>${escHtml(r.destino || 'N/A')}</strong>
+            </div>
           </div>
         </div>
-      `, [{ text: 'Cerrar', cls: 'btn-secondary', action: () => App.closeModal() }]);
+      </div>
+    `;
+
+    if (isImg) {
+      App.openModal(`Soporte Documental - ${escHtml(resTitle)}`, `
+        <div style="padding:var(--space-2);">
+          ${headerHtml}
+          <div style="text-align:center; padding:10px; background:rgba(0,0,0,0.03); border-radius:var(--radius-md); border:1px solid var(--color-border);">
+            <img src="${soporte}" alt="Soporte Documental" style="max-width:100%; max-height:65vh; border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.25);" />
+          </div>
+        </div>
+      `, [
+        { text: 'Descargar documento(s)', cls: 'btn-blue', action: () => downloadSoporte(r.id) }
+      ]);
     } else if (isPdf) {
-      App.openModal(`Soporte de Viático - ${radicadoSeguro}`, `
-        <div style="width:100%;height:70vh;">
-          <iframe src="${soporteStr}" sandbox="allow-scripts allow-same-origin" style="width:100%;height:100%;border:none;border-radius:var(--radius-md);"></iframe>
+      App.openModal(`Soporte Documental - ${escHtml(resTitle)}`, `
+        <div style="padding:var(--space-2);">
+          ${headerHtml}
+          <div style="width:100%; height:68vh; border:1px solid var(--color-border); border-radius:var(--radius-md); overflow:hidden; box-shadow:0 6px 18px rgba(0,0,0,0.15);">
+            <iframe src="${soporte}" sandbox="allow-scripts allow-same-origin" style="width:100%; height:100%; border:none;"></iframe>
+          </div>
         </div>
-      `, [{ text: 'Cerrar', cls: 'btn-secondary', action: () => App.closeModal() }]);
-    } else if (isHttpsUrl) {
-      App.openModal(`Soporte de Viático - ${radicadoSeguro}`, `
-        <div style="padding:var(--space-4);text-align:center;">
-          <p style="color:var(--text-secondary);margin-bottom:var(--space-3);">Documento institucional disponible en enlace seguro:</p>
-          <a href="${soporteStr}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Abrir Documento Seguro</a>
+      `, [
+        { text: 'Descargar documento(s)', cls: 'btn-blue', action: () => downloadSoporte(r.id) }
+      ]);
+    } else {
+      App.openModal(`Soporte Documental - ${escHtml(resTitle)}`, `
+        <div style="padding:var(--space-3);">
+          ${headerHtml}
+          <div style="padding:var(--space-4); text-align:center; background:rgba(0,0,0,0.03); border-radius:var(--radius-md); border:1px solid var(--color-border);">
+            <p style="color:var(--text-secondary); margin-bottom:var(--space-3);">Referencia documental o enlace registrado:</p>
+            <div style="font-family:monospace; background:rgba(0,0,0,0.05); padding:10px; border-radius:6px; margin-bottom:15px; word-break:break-all;">${escHtml(soporte)}</div>
+            <a href="${soporte}" target="_blank" rel="noopener noreferrer" class="btn btn-blue">Abrir Documento Externo</a>
+          </div>
         </div>
-      `, [{ text: 'Cerrar', cls: 'btn-secondary', action: () => App.closeModal() }]);
+      `, [
+        { text: 'Descargar documento(s)', cls: 'btn-blue', action: () => downloadSoporte(r.id) }
+      ]);
     }
+  }
+
+  async function openUploadSoporteModal(id) {
+    if (!Auth.canEdit('viaticos')) {
+      App.showToast('No tienes permisos para adjuntar o modificar soportes de viáticos.', 'warning');
+      return;
+    }
+    const item = state.data.find(x => String(x.id) === String(id));
+    if (!item) {
+      App.showToast('Viático no encontrado.', 'error');
+      return;
+    }
+
+    await ensureViaticoSoporteLoaded(item);
+
+    let pendingBase64 = null;
+    const hasCurrent = Boolean(item.soporte || item.tieneSoporte);
+    const initials = getInitials(item.persona || 'SP');
+
+    const modalBody = `
+      <div style="padding:var(--space-2);">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:var(--space-4); background:var(--color-bg-secondary, rgba(255,255,255,0.04)); padding:14px 18px; border-radius:var(--radius-md); border:1px solid var(--color-border);">
+          <div class="user-row-avatar" style="width:44px; height:44px; min-width:44px; border-radius:50%; background:linear-gradient(135deg, #16a34a 0%, #065f46 100%); color:#ffffff; font-size:15px; font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(22,163,74,0.3); border:2px solid rgba(255,255,255,0.25);">
+            ${escHtml(initials)}
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:14.5px; color:var(--text-primary); text-transform:uppercase; letter-spacing:0.3px;">${escHtml(item.persona)}</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+              ${item.documento ? `C.C. ${escHtml(item.documento)} &bull; ` : ''}${escHtml(item.cargo || 'Funcionario')} &bull; ${escHtml(item.radicado || '')}
+            </div>
+          </div>
+          <span class="badge ${badgeClass(item.estado)}">${escHtml(item.estado || 'Radicado')}</span>
+        </div>
+
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:var(--space-3); line-height:1.5;">
+          Adjunte la factura, resolución o comprobante firmado (PDF o imagen escaneada, máx. 5MB) que respalda esta comisión oficial de viáticos.
+        </p>
+
+        ${hasCurrent ? `
+          <div id="vit-current-soporte-box" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.25); border-radius:var(--radius-md); padding:12px 16px; margin-bottom:var(--space-4);">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-size:18px;">📄</span>
+              <div>
+                <span style="font-size:12.5px; font-weight:700; color:var(--color-green-bright, #22c55e);">Documento de soporte actual registrado</span>
+                <div style="font-size:11.5px; color:var(--text-muted);">Puede visualizarlo o reemplazarlo subiendo uno nuevo a continuación.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="ViaticosModule.viewSoporte(${item.id})" style="display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:12px; padding:6px 12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Ver Documento
+              </button>
+              <button type="button" id="btn-delete-vit-soporte" class="btn btn-outline btn-sm" style="display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:12px; padding:6px 12px; color:#ef4444; border-color:rgba(239,68,68,0.4);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Eliminar
+              </button>
+            </div>
+          </div>
+        ` : ''}
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; margin-bottom:8px;">
+          <strong style="font-size:12.5px; color:var(--text-primary); display:inline-flex; align-items:center; gap:6px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><path d="M12 5v14M5 12h14"/></svg>
+            ${hasCurrent ? 'Subir otro documento o soporte adicional' : 'Cargar soporte documental'}
+          </strong>
+          <span style="font-size:11.5px; color:var(--text-muted);">${hasCurrent ? 'Sustituirá el documento anterior al guardar' : 'PDF o Imagen hasta 5MB'}</span>
+        </div>
+
+        <div id="dropzone-vit-soporte-modal" class="upload-dropzone" style="border:2px dashed var(--color-border); border-radius:var(--radius-lg); padding:26px 16px; text-align:center; background:rgba(255,255,255,0.02); cursor:pointer; transition:all 0.2s ease;">
+          <input type="file" id="input-vit-soporte-modal" accept=".pdf,image/png,image/jpeg,image/webp" style="display:none;" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:36px; height:36px; color:var(--color-primary, #16a34a); margin:0 auto var(--space-2);">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <div style="font-weight:600; font-size:13px; color:var(--text-primary); margin-bottom:4px;">
+            ${hasCurrent ? 'Haga clic o arrastre aquí para subir otro documento' : 'Haga clic o arrastre aquí el documento escaneado'}
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);">
+            Soporta PDF o Imágenes (JPG, PNG, WebP) hasta 5MB
+          </div>
+        </div>
+
+        <div id="vit-soporte-modal-preview" style="display:none; margin-top:var(--space-3); flex-direction:column; gap:10px; padding:12px; background:var(--color-bg-secondary, rgba(255,255,255,0.04)); border:1px solid var(--color-border); border-radius:var(--radius-md);">
+          <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span id="vit-soporte-preview-icon" style="font-size:20px;">📄</span>
+              <div>
+                <div id="vit-soporte-preview-name" style="font-size:12.5px; font-weight:600; color:var(--text-primary); word-break:break-all;">archivo.pdf</div>
+                <div id="vit-soporte-preview-size" style="font-size:11px; color:var(--text-muted);">0 KB</div>
+              </div>
+            </div>
+            <button type="button" id="btn-remove-new-vit-soporte" class="btn btn-outline btn-sm" style="color:#ef4444; border-color:rgba(239,68,68,0.3); font-size:11.5px; padding:3px 8px;">✕ Quitar</button>
+          </div>
+          <div id="vit-soporte-img-preview-container" style="display:none; text-align:center; padding:8px; background:rgba(0,0,0,0.03); border-radius:8px; border:1px dashed var(--color-border);">
+            <img id="vit-soporte-preview-thumb" src="" alt="Miniatura de imagen cargada" style="max-height:130px; max-width:100%; object-fit:contain; border-radius:6px; box-shadow:0 3px 10px rgba(0,0,0,0.15);" />
+          </div>
+          <div style="display:flex; justify-content:flex-end; width:100%; border-top:1px dashed var(--color-border); padding-top:8px;">
+            <button type="button" id="btn-add-another-vit-doc" class="btn btn-secondary btn-sm" style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M12 5v14M5 12h14"/></svg>
+              Cargar / Cambiar otro documento
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    App.openModal(
+      'Cargar Soporte Documental',
+      modalBody,
+      [
+        { text: 'Cancelar', cls: 'btn-secondary', action: () => App.closeModal(true) },
+        {
+          text: 'Guardar Documento',
+          cls: 'btn-success',
+          id: 'btn-save-vit-soporte-modal',
+          action: async () => {
+            if (!pendingBase64 && !hasCurrent) {
+              App.showToast('Seleccione un archivo PDF o imagen para cargar.', 'warning');
+              return;
+            }
+            if (!pendingBase64 && hasCurrent) {
+              App.markFormClean?.();
+              App.closeModal(true);
+              return;
+            }
+            try {
+              const res = await API.updateViaticoSoporte(id, pendingBase64);
+              App.markFormClean?.();
+              App.closeModal(true);
+              App.showToast(res.message || 'Soporte documental guardado exitosamente.', 'success');
+              await load();
+              loadStats();
+            } catch (err) {
+              App.showToast('Error al guardar documento: ' + err.message, 'error');
+            }
+          }
+        }
+      ]
+    );
+
+    setTimeout(() => {
+      const dropzone = document.getElementById('dropzone-vit-soporte-modal');
+      const fileInput = document.getElementById('input-vit-soporte-modal');
+      const previewEl = document.getElementById('vit-soporte-modal-preview');
+      const previewName = document.getElementById('vit-soporte-preview-name');
+      const previewSize = document.getElementById('vit-soporte-preview-size');
+      const previewIcon = document.getElementById('vit-soporte-preview-icon');
+      const btnRemoveNew = document.getElementById('btn-remove-new-vit-soporte');
+      const btnDeleteCurrent = document.getElementById('btn-delete-vit-soporte');
+      const btnAddAnother = document.getElementById('btn-add-another-vit-doc');
+
+      if (!dropzone || !fileInput) return;
+
+      dropzone.onclick = () => fileInput.click();
+      if (btnAddAnother) {
+        btnAddAnother.onclick = () => fileInput.click();
+      }
+
+      dropzone.ondragover = (e) => {
+        e.preventDefault();
+        dropzone.style.borderColor = 'var(--color-primary, #3b82f6)';
+        dropzone.style.background = 'rgba(59, 130, 246, 0.08)';
+      };
+
+      dropzone.ondragleave = (e) => {
+        e.preventDefault();
+        dropzone.style.borderColor = 'var(--color-border)';
+        dropzone.style.background = 'rgba(255,255,255,0.02)';
+      };
+
+      dropzone.ondrop = (e) => {
+        e.preventDefault();
+        dropzone.style.borderColor = 'var(--color-border)';
+        dropzone.style.background = 'rgba(255,255,255,0.02)';
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      };
+
+      fileInput.onchange = (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFile(e.target.files[0]);
+        }
+      };
+
+      function handleFile(file) {
+        if (file.size > 5 * 1024 * 1024) {
+          App.showToast('El archivo supera el límite de 5MB. Por favor optimice o comprima el documento.', 'warning');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          pendingBase64 = ev.target.result;
+          if (previewEl) {
+            previewEl.style.display = 'flex';
+            if (previewName) previewName.textContent = file.name;
+            if (previewSize) previewSize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+            const isImage = file.type.startsWith('image/');
+            if (previewIcon) previewIcon.textContent = file.type.includes('pdf') ? '📕' : '🖼️';
+
+            const thumbContainer = document.getElementById('vit-soporte-img-preview-container');
+            const thumbImg = document.getElementById('vit-soporte-preview-thumb');
+            if (thumbContainer && thumbImg) {
+              if (isImage) {
+                thumbImg.src = ev.target.result;
+                thumbContainer.style.display = 'block';
+              } else {
+                thumbImg.src = '';
+                thumbContainer.style.display = 'none';
+              }
+            }
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      if (btnRemoveNew) {
+        btnRemoveNew.onclick = () => {
+          pendingBase64 = null;
+          fileInput.value = '';
+          if (previewEl) previewEl.style.display = 'none';
+          const thumbContainer = document.getElementById('vit-soporte-img-preview-container');
+          const thumbImg = document.getElementById('vit-soporte-preview-thumb');
+          if (thumbContainer) thumbContainer.style.display = 'none';
+          if (thumbImg) thumbImg.src = '';
+        };
+      }
+
+      if (btnDeleteCurrent) {
+        btnDeleteCurrent.onclick = async () => {
+          if (!confirm('¿Desea eliminar el soporte documental de este viático?')) return;
+          try {
+            await API.updateViaticoSoporte(id, null);
+            App.markFormClean?.();
+            App.closeModal(true);
+            App.showToast('Soporte documental eliminado.', 'success');
+            await load();
+            loadStats();
+          } catch (err) {
+            App.showToast('Error al eliminar soporte: ' + err.message, 'error');
+          }
+        };
+      }
+    }, 50);
   }
 
   function openView(id) {
@@ -2231,16 +2864,25 @@ const ViaticosModule = (() => {
                         <div style="font-size:0.8rem; color:var(--text-muted);">Comprobante institucional adjunto al radicado ${escHtml(radicadoRaw)}</div>
                       </div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <button class="btn btn-primary btn-sm" onclick="ViaticosModule.viewSoporte(${r.id})" style="display:inline-flex; align-items:center; gap:6px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="ViaticosModule.viewSoporte(${r.id})" style="display:inline-flex; align-items:center; gap:6px; font-weight:600;">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         Ver Documento
                       </button>
+                      ${Auth.canEdit('viaticos') ? `
+                      <button type="button" class="btn btn-outline btn-sm" onclick="ViaticosModule.openUploadSoporteModal(${r.id})" style="display:inline-flex; align-items:center; gap:6px; font-weight:600;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Reemplazar
+                      </button>` : ''}
                     </div>
                   </div>
                 ` : `
-                  <div style="padding:16px; border:1px dashed var(--color-border); border-radius:10px; text-align:center; color:var(--text-muted); font-size:0.9rem;">
-                    📂 No se ha adjuntado documento o factura de soporte para este viático.
+                  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:rgba(0,0,0,0.02); padding:12px 14px; border-radius:8px; border:1px dashed var(--color-border);">
+                    <span style="color:var(--text-muted); font-size:0.9rem;">No cuenta con soporte digitalizado adjunto actualmente.</span>
+                    ${Auth.canEdit('viaticos') ? `
+                    <button type="button" class="btn btn-gold btn-sm" onclick="ViaticosModule.openUploadSoporteModal(${r.id})" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+                      📎 Adjuntar Documento Soporte
+                    </button>` : ''}
                   </div>
                 `}
               </div>
@@ -2461,10 +3103,15 @@ const ViaticosModule = (() => {
 
     if (!destino) {
       switchFormTab('tab-vit-comision');
+      const tipoActual = document.querySelector('input[name="vf-tipo-dest"]:checked')?.value || 'Nacional';
+      const invalidFieldId = tipoActual === 'Internacional' ? 'vf-pais' : 'vf-depto';
+      const msgDest = tipoActual === 'Internacional'
+        ? 'Debe seleccionar el país de destino.'
+        : 'Debe seleccionar el departamento y municipio de destino.';
       if (typeof App !== 'undefined' && App.markFieldInvalid) {
-        App.markFieldInvalid('vf-depto', 'Debe seleccionar el departamento y municipio de destino.');
+        App.markFieldInvalid(invalidFieldId, msgDest);
       } else {
-        App.showToast('Debe seleccionar el destino de la comisión.', 'warning');
+        App.showToast(msgDest, 'warning');
       }
       return null;
     }
@@ -2516,21 +3163,21 @@ const ViaticosModule = (() => {
       fechaInicio: fi,
       fechaFin: ff,
       dias: parseInt(document.getElementById('vf-dias')?.value) || 1,
-      valorDiario: parseFloat(document.getElementById('vf-vdiario')?.value) || 0,
+      valorDiario: cleanMoneyNum(document.getElementById('vf-vdiario')?.value) || 0,
       valorTotal: (function() {
         const v = document.getElementById('vf-vtotal')?.value;
-        return (v !== undefined && v !== null && String(v).trim() !== '') ? (parseFloat(v) || null) : null;
+        const parsed = cleanMoneyNum(v);
+        return (v !== undefined && v !== null && String(v).trim() !== '' && parsed !== null) ? parsed : null;
       })(),
       pernocta: document.getElementById('vf-pernocta')?.value !== 'false',
       estado: document.getElementById('vf-estado')?.value || 'Radicado',
       observaciones: document.getElementById('vf-obs')?.value.trim() || '',
-      aprobadoPor: document.getElementById('vf-aprobado')?.value.trim() || '',
       numeroResolucion: document.getElementById('vf-resolucion')?.value.trim() || null,
       saldo: (function() {
         const val = document.getElementById('vf-saldo')?.value;
         if (val === undefined || val === null || String(val).trim() === '') return null;
-        const num = parseFloat(val);
-        return isNaN(num) ? null : num;
+        const num = cleanMoneyNum(val);
+        return (num === null || isNaN(num)) ? null : num;
       })(),
       soporte: currentUploadedFile || null,
       id_paquete: (state.activePackage ? state.activePackage.id_paquete : (parseInt(document.getElementById('vf-id-paquete')?.value, 10) || (state.packages && state.packages[0] ? state.packages[0].id_paquete : null))),
@@ -2639,13 +3286,15 @@ const ViaticosModule = (() => {
       }
 
       return `
-        <button type="button" class="${btnCls}" style="${styleExtra}" ${clickAttr} title="Marcar como ${opt.name}">
-          <div class="status-opt-icon">${opt.icon}</div>
+        <button type="button" class="${btnCls}" style="${styleExtra}" ${clickAttr} title="${!isCurrent && isAllowed ? `Transición permitida · Marcar como ${opt.name}` : `Marcar como ${opt.name}`}">
+          <div class="status-opt-icon">
+            ${opt.icon}
+            ${!isCurrent && isAllowed ? '<span class="status-allowed-dot" title="Transición permitida" aria-label="Permitido"></span>' : ''}
+          </div>
           <div class="status-opt-info">
             <div class="status-opt-title-row">
               <span class="status-opt-name">${opt.name}</span>
               ${isCurrent ? '<span class="status-current-badge">Estado actual</span>' : ''}
-              ${!isCurrent && isAllowed ? '<span class="status-current-badge" style="background:#047857; color:#fff;">Permitido</span>' : ''}
             </div>
             <span class="status-opt-desc">${opt.desc}</span>
           </div>
@@ -2658,13 +3307,24 @@ const ViaticosModule = (() => {
     const bodyHtml = `
       <div class="status-picker-container">
         <div class="status-picker-hero">
-          <div class="status-picker-rad">${escHtml(r.radicado)}</div>
+          <div class="status-picker-hero-top">
+            <span class="status-picker-rad">🏷️ ${escHtml(r.radicado)}</span>
+            <span class="badge ${badgeClass(r.estado)}">${escHtml(r.estado)}</span>
+          </div>
           <div class="status-picker-person">${escHtml(r.persona)}</div>
           <div class="status-picker-tags">
-            <span class="status-picker-tag">📍 ${escHtml(r.destino || 'Destino no especificado')}</span>
-            <span class="status-picker-tag">📅 ${escHtml(r.fechaInicio || '—')} (${r.dias != null ? `${r.dias} días` : 'Duración no informada'})</span>
-            <span class="status-picker-tag">💰 ${formatCOP(r.valorTotal)}</span>
-            <span class="status-picker-tag">Estado actual: <strong class="badge ${badgeClass(r.estado)}" style="margin-left:4px">${r.estado}</strong></span>
+            <span class="status-picker-tag" title="${escHtml(r.destino || 'Destino no especificado')}">
+              <span aria-hidden="true">📍</span>
+              <span class="status-picker-tag-text">${escHtml(r.destino || 'Destino no especificado')}</span>
+            </span>
+            <span class="status-picker-tag">
+              <span aria-hidden="true">📅</span>
+              <span class="status-picker-tag-text">${escHtml(r.fechaInicio || '—')} (${r.dias != null ? `${r.dias} días` : 'N/D'})</span>
+            </span>
+            <span class="status-picker-tag status-picker-tag--money">
+              <span aria-hidden="true">💰</span>
+              <span class="status-picker-tag-text">${formatCOP(r.valorTotal)}</span>
+            </span>
           </div>
         </div>
 
@@ -3753,15 +4413,12 @@ const ViaticosModule = (() => {
               ${yearPkgs.length === 0 && Auth.canEdit('viaticos') ? `
                 <button
                   type="button"
-                  class="btn-action-icon-delete"
+                  class="btn-action-delete"
                   onclick="event.stopPropagation(); ViaticosModule.confirmDeleteYear(${year});"
                   title="Eliminar Histórico Anual ${year} (Sin ejecuciones)"
                   aria-label="Eliminar Histórico Anual ${year}"
-                  style="width:36px; height:36px; border-radius:10px; border:1px solid rgba(239,68,68,0.28); background:rgba(239,68,68,0.06); color:#dc2626; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s ease; flex-shrink:0;"
-                  onmouseover="this.style.background='rgba(239,68,68,0.16)'; this.style.borderColor='#dc2626'; this.style.transform='scale(1.06)';"
-                  onmouseout="this.style.background='rgba(239,68,68,0.06)'; this.style.borderColor='rgba(239,68,68,0.28)'; this.style.transform='scale(1)';"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" style="width:17px;height:17px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                 </button>
               ` : `
                 <div class="viaticos-pkg-exec-count" style="display:inline-flex; align-items:center; gap:6px; color:#1D8096; font-weight:700; font-size:12.5px; white-space:nowrap; flex-shrink:0;" title="${yearPkgs.length} ${yearPkgs.length === 1 ? 'ejecución presupuestal' : 'ejecuciones presupuestales'}">
@@ -3911,16 +4568,6 @@ const ViaticosModule = (() => {
             ${Auth.canEdit('viaticos') ? `
             <button
               type="button"
-              class="btn-action-delete"
-              onclick="ViaticosModule.confirmDeletePackage(${pkg.id_paquete}, '${escHtml(pkg.nombre)}')"
-              title="Eliminar esta carpeta y sus viáticos"
-              aria-label="Eliminar ${escHtml(pkg.nombre)}"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-            </button>` : ''}
-            ${Auth.canEdit('viaticos') ? `
-            <button
-              type="button"
               class="btn-action-edit"
               onclick="ViaticosModule.openEditPackageModal(${pkg.id_paquete})"
               title="Editar nombre, año o archivo fuente"
@@ -3937,6 +4584,16 @@ const ViaticosModule = (() => {
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
             </button>
+            ${Auth.canEdit('viaticos') ? `
+            <button
+              type="button"
+              class="btn-action-delete"
+              onclick="ViaticosModule.confirmDeletePackage(${pkg.id_paquete}, '${escHtml(pkg.nombre)}')"
+              title="Eliminar esta carpeta y sus viáticos"
+              aria-label="Eliminar ${escHtml(pkg.nombre)}"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            </button>` : ''}
           </div>
 
           <button
@@ -4356,14 +5013,14 @@ const ViaticosModule = (() => {
 
     const nextYear = new Date().getFullYear() + 1;
     const modalBody = `
-      <form id="vit-year-create-form" onsubmit="event.preventDefault();" style="display:flex; flex-direction:column; gap:18px;">
-        <div class="form-group floating-group">
+      <form id="vit-year-create-form" onsubmit="event.preventDefault();" style="display:flex; flex-direction:column; gap:20px;">
+        <div class="form-group floating-group vit-year-hero-field">
           <label class="form-label required" for="vyear-input">Año de Vigencia Fiscal</label>
           <input id="vyear-input" type="number" min="2000" max="2050" class="form-input font-mono" placeholder="Ej: ${nextYear}" required value="${nextYear}" />
         </div>
         <div class="form-group floating-group">
           <label class="form-label" for="vyear-desc">Descripción o Notas (Opcional)</label>
-          <textarea id="vyear-desc" class="form-input" rows="3" placeholder="Ej: Histórico anual para ejecuciones presupuestales de comisiones y viáticos" autocomplete="off"></textarea>
+          <textarea id="vyear-desc" class="form-input" rows="4" placeholder="Ej: Histórico anual para ejecuciones presupuestales de comisiones y viáticos" autocomplete="off"></textarea>
         </div>
       </form>
     `;
@@ -4430,14 +5087,14 @@ const ViaticosModule = (() => {
     if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.modalOpen();
 
     const modalBody = `
-      <form id="vit-year-edit-form" onsubmit="event.preventDefault();" style="display:flex; flex-direction:column; gap:18px;">
-        <div class="form-group floating-group">
+      <form id="vit-year-edit-form" onsubmit="event.preventDefault();" style="display:flex; flex-direction:column; gap:20px;">
+        <div class="form-group floating-group vit-year-hero-field">
           <label class="form-label required" for="vedit-year-input">Año de Vigencia Fiscal</label>
           <input id="vedit-year-input" type="number" min="2000" max="2050" class="form-input font-mono" placeholder="Ej: ${yearNum}" required value="${yearNum}" />
         </div>
         <div class="form-group floating-group">
           <label class="form-label" for="vedit-year-desc">Descripción o Notas (Opcional)</label>
-          <textarea id="vedit-year-desc" class="form-input" rows="3" placeholder="Ej: Histórico anual para ejecuciones presupuestales de comisiones y viáticos" autocomplete="off">${escHtml(existingDesc)}</textarea>
+          <textarea id="vedit-year-desc" class="form-input" rows="4" placeholder="Ej: Histórico anual para ejecuciones presupuestales de comisiones y viáticos" autocomplete="off">${escHtml(existingDesc)}</textarea>
         </div>
         <div class="vpkg-modal-notice" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:10px 14px; font-size:12.5px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" style="width:18px;height:18px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -4635,23 +5292,54 @@ const ViaticosModule = (() => {
     if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.modalOpen();
 
     let selectedPackageFiles = [];
+    const lockedYear = preselectedYear ? parseInt(preselectedYear, 10) : null;
+
+    const yearFieldHtml = lockedYear
+      ? `
+        <div class="vit-year-locked-banner">
+          <div>
+            <div class="vit-year-locked-label">Vigencia Fiscal Activa</div>
+            <div class="vit-year-locked-sub">Esta ejecución quedará vinculada automáticamente al histórico de este año.</div>
+          </div>
+          <span class="vit-year-locked-pill">📅 ${lockedYear}</span>
+          <input id="vpkg-anio" type="hidden" value="${lockedYear}" />
+        </div>
+      `
+      : `
+        <div class="form-grid" style="grid-template-columns: 180px 1fr; gap: 14px;">
+          <div class="form-group floating-group">
+            <label class="form-label required" for="vpkg-anio">Año de Vigencia Fiscal</label>
+            <input id="vpkg-anio" type="number" min="2000" max="2050" class="form-input font-mono" placeholder="Ej: ${new Date().getFullYear()}" required value="" />
+          </div>
+          <div class="form-group floating-group">
+            <label class="form-label" for="vpkg-presupuesto">Presupuesto Inicial ($ COP) (Opcional)</label>
+            <input id="vpkg-presupuesto" type="text" inputmode="numeric" class="form-input font-mono" placeholder="Ej: $50.000.000" autocomplete="off" oninput="ViaticosModule.onCurrencyInput(this)" />
+          </div>
+        </div>
+      `;
 
     const modalBody = `
-      <form id="vit-pkg-create-form" onsubmit="event.preventDefault();" style="display:flex; flex-direction:column; gap:18px;">
-        <div class="form-group floating-group">
-          <label class="form-label required" for="vpkg-nombre">Nombre de la Ejecución Presupuestal</label>
-          <input id="vpkg-nombre" class="form-input" placeholder="Ej: Ejecución Presupuestal 2026" required value="" autocomplete="off" />
-        </div>
+      <form id="vit-pkg-create-form" onsubmit="event.preventDefault();" style="display:flex; flex-direction:column; gap:16px;">
+        ${lockedYear ? yearFieldHtml : ''}
 
-        <div class="form-group floating-group">
-          <label class="form-label required" for="vpkg-anio">Año de Vigencia Fiscal</label>
-          <input id="vpkg-anio" type="number" min="2000" max="2050" class="form-input font-mono" placeholder="Ej: 2026" required value="${preselectedYear || ''}" />
-        </div>
-
-        <div class="form-group floating-group">
-          <label class="form-label" for="vpkg-presupuesto">Presupuesto Inicial Asignado ($ COP) (Opcional)</label>
-          <input id="vpkg-presupuesto" type="number" step="1000" min="0" class="form-input font-mono" placeholder="Ej: 50000000" autocomplete="off" />
-        </div>
+        ${lockedYear ? `
+          <div class="form-grid" style="grid-template-columns: 1fr 220px; gap: 14px;">
+            <div class="form-group floating-group">
+              <label class="form-label required" for="vpkg-nombre">Nombre de la Ejecución Presupuestal</label>
+              <input id="vpkg-nombre" class="form-input" placeholder="Ej: Ejecución Presupuestal ${lockedYear}" required value="" autocomplete="off" />
+            </div>
+            <div class="form-group floating-group">
+              <label class="form-label" for="vpkg-presupuesto">Presupuesto Inicial ($ COP)</label>
+              <input id="vpkg-presupuesto" type="text" inputmode="numeric" class="form-input font-mono" placeholder="Ej: $50.000.000" autocomplete="off" oninput="ViaticosModule.onCurrencyInput(this)" />
+            </div>
+          </div>
+        ` : `
+          <div class="form-group floating-group">
+            <label class="form-label required" for="vpkg-nombre">Nombre de la Ejecución Presupuestal</label>
+            <input id="vpkg-nombre" class="form-input" placeholder="Ej: Ejecución Presupuestal ${new Date().getFullYear()}" required value="" autocomplete="off" />
+          </div>
+          ${yearFieldHtml}
+        `}
 
         <div class="form-group floating-group">
           <label class="form-label" for="vpkg-desc">Descripción o Notas (Opcional)</label>
@@ -4659,7 +5347,7 @@ const ViaticosModule = (() => {
         </div>
 
         <div style="margin-top:2px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; background:var(--color-bg-secondary, rgba(255,255,255,0.04)); padding:8px 14px; border-radius:8px; border:1px solid var(--color-border); flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; background:var(--color-bg-secondary, rgba(255,255,255,0.04)); padding:8px 14px; border-radius:10px; border:1px solid var(--color-border); flex-wrap:wrap; gap:8px;">
             <span style="font-size:12px; color:var(--text-muted);">¿Necesitas la plantilla oficial para diligenciar?</span>
             <button type="button" class="btn btn-outline btn-sm" onclick="ViaticosModule.downloadOfficialTemplate()" style="font-size:12px; padding:4px 10px; display:inline-flex; align-items:center; gap:5px; font-weight:600;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
@@ -4671,24 +5359,63 @@ const ViaticosModule = (() => {
             <div style="margin-bottom:8px; color:#16a34a;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:38px;height:38px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
             </div>
-            <div id="vpkg-file-name" style="font-size:13.5px; font-weight:700; color:var(--text-primary);">Haz clic aquí para seleccionar o arrastra uno o varios archivos Excel</div>
+            <div style="font-size:13.5px; font-weight:700; color:var(--text-primary);">Haz clic aquí para seleccionar o arrastra uno o varios archivos Excel</div>
             <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">Formatos admitidos: archivos Excel (.xlsx, .xls). Puedes seleccionar varias ejecuciones presupuestales a la vez.</div>
           </div>
-          <div id="vpkg-sheets-preview" style="display:none; margin-top:12px;"></div>
+          <div id="vpkg-file-preview" style="display:none; margin-top:4px;">
+            <div class="excel-file-preview-card">
+              <div class="excel-file-preview-left">
+                <div class="excel-file-preview-icon">📊</div>
+                <div class="excel-file-preview-info">
+                  <div id="vpkg-file-name" class="excel-file-preview-name"></div>
+                  <div id="vpkg-file-size" class="excel-file-preview-size"></div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="vpkg-btn-change-file" style="font-size:12px; padding:6px 14px; font-weight:600;">
+                Cambiar archivo
+              </button>
+            </div>
+            <div id="vpkg-sheets-preview" style="display:none; margin-top:12px;"></div>
+          </div>
         </div>
       </form>
     `;
 
+    const showPackageImportSummaryInModal = (summaryHtml) => {
+      if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
+      if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      const footerEl = document.getElementById('modal-footer');
+      const closeBtn = document.getElementById('modal-close');
+      if (titleEl) titleEl.textContent = 'Resumen de Carga Masiva';
+      if (closeBtn) {
+        closeBtn.disabled = false;
+        closeBtn.innerHTML = '<span aria-hidden="true">✕</span> Cerrar';
+      }
+      if (bodyEl) bodyEl.innerHTML = summaryHtml;
+      if (footerEl) {
+        footerEl.innerHTML = `
+          <button type="button" class="btn btn-primary-cta" id="btn-accept-vpkg-summary" style="min-width:140px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:17px;height:17px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Aceptar
+          </button>
+        `;
+        const acceptBtn = document.getElementById('btn-accept-vpkg-summary');
+        if (acceptBtn) acceptBtn.onclick = () => App.closeModal(true);
+      }
+    };
+
     App.openModal('Agregar Nueva Ejecución Presupuestal', modalBody, [
       { text: 'Cancelar', cls: 'btn-secondary', action: () => App.closeModal() },
-      { text: 'Guardar Vigencia', cls: 'btn-primary-cta', id: 'btn-save-vpkg', action: async () => {
+      { text: 'Guardar Ejecución', cls: 'btn-primary-cta', id: 'btn-save-vpkg', action: async () => {
         const nombre = document.getElementById('vpkg-nombre')?.value.trim();
         const anioVal = document.getElementById('vpkg-anio')?.value;
-        const anio = parseInt(anioVal, 10);
+        const anio = lockedYear || parseInt(anioVal, 10);
         const descripcion = document.getElementById('vpkg-desc')?.value.trim();
 
         if (!nombre) {
-          App.showToast('El nombre de la carpeta o vigencia es requerido.', 'warning');
+          App.showToast('El nombre de la carpeta o ejecución es requerido.', 'warning');
           document.getElementById('vpkg-nombre')?.focus();
           return;
         }
@@ -4700,7 +5427,8 @@ const ViaticosModule = (() => {
         }
 
         const presupuestoVal = document.getElementById('vpkg-presupuesto')?.value;
-        const presupuestoInicial = (presupuestoVal !== undefined && presupuestoVal !== null && presupuestoVal.trim() !== '') ? parseFloat(presupuestoVal) : null;
+        const presupuestoParsed = (presupuestoVal && presupuestoVal.trim() !== '') ? cleanMoneyNum(presupuestoVal) : null;
+        const presupuestoInicial = (presupuestoParsed !== null && !isNaN(presupuestoParsed)) ? presupuestoParsed : null;
 
         const fileInputEl = document.getElementById('vpkg-file-input');
         if (!selectedPackageFiles.length && fileInputEl && fileInputEl.files && fileInputEl.files.length > 0) {
@@ -4713,13 +5441,17 @@ const ViaticosModule = (() => {
         try {
           // Si se seleccionaron múltiples archivos Excel, procesarlos secuencialmente
           if (selectedPackageFiles.length > 1) {
-            let totalViaticos = 0;
+            const aggResumen = { totalFilas: 0, insertados: 0, actualizados: 0, duplicadosOmitidos: 0, omitidos: 0, totalValor: 0, hojasProcesadas: 0 };
+            const allHojas = [];
+            const allErrores = [];
+            const allAdvertencias = [];
+
             for (let i = 0; i < selectedPackageFiles.length; i++) {
               const file = selectedPackageFiles[i];
-              btn.textContent = `Procesando ${i + 1}/${selectedPackageFiles.length}...`;
+              if (btn) btn.textContent = `Procesando ${i + 1}/${selectedPackageFiles.length}...`;
               const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
               const m = file.name.match(/\b(20\d\d)\b/);
-              const pkgYear = (m && m[1]) ? parseInt(m[1], 10) : anio;
+              const pkgYear = lockedYear || ((m && m[1]) ? parseInt(m[1], 10) : anio);
 
               const newPkg = await API.createViaticosPaquete({
                 nombre: cleanName,
@@ -4730,18 +5462,33 @@ const ViaticosModule = (() => {
               });
 
               if (typeof XLSX !== 'undefined') {
-                const count = await processAndImportPackageExcel(file, newPkg.id_paquete);
-                totalViaticos += (count || 0);
+                const importRes = await processAndImportPackageExcel(file, newPkg.id_paquete, { silent: true });
+                const r = importRes?.bulkRes?.resumen || {};
+                aggResumen.totalFilas += Number(r.totalFilas ?? importRes?.count ?? 0);
+                aggResumen.insertados += Number(r.insertados || 0);
+                aggResumen.actualizados += Number(r.actualizados || 0);
+                aggResumen.duplicadosOmitidos += Number(r.duplicadosOmitidos || 0);
+                aggResumen.omitidos += Number(r.omitidos || 0);
+                aggResumen.totalValor += Number(r.totalValor || 0);
+                aggResumen.hojasProcesadas += Number(r.hojasProcesadas || importRes?.hojasProcesadas?.length || 0);
+                if (Array.isArray(importRes?.hojasProcesadas)) allHojas.push(...importRes.hojasProcesadas);
+                if (Array.isArray(importRes?.bulkRes?.errores)) allErrores.push(...importRes.bulkRes.errores);
+                if (Array.isArray(importRes?.bulkRes?.advertencias)) allAdvertencias.push(...importRes.bulkRes.advertencias);
               }
             }
 
-            if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
-            if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
-            App.closeModal(true);
-            App.showToast(`Se crearon exitosamente ${selectedPackageFiles.length} ejecuciones presupuestales (${totalViaticos.toLocaleString('es-CO')} viáticos importados).`, 'success');
             await loadPackages();
             await renderCurrentView();
             loadStats();
+
+            showPackageImportSummaryInModal(buildBulkImportSummaryHtml({
+              fileName: `${selectedPackageFiles.length} archivos Excel`,
+              resumen: aggResumen,
+              hojasProcesadas: allHojas,
+              errores: allErrores,
+              advertencias: allAdvertencias,
+              pkgYear: anio
+            }));
             return;
           }
 
@@ -4759,15 +5506,13 @@ const ViaticosModule = (() => {
           });
 
           // 2. Si se adjuntó un archivo Excel, parsearlo e importar sus filas
+          let importResult = null;
           if (selectedPackageFile && typeof XLSX !== 'undefined') {
+            if (btn) btn.textContent = 'Importando Excel...';
             App.showToast('Procesando archivo Excel adjunto...', 'info');
-            await processAndImportPackageExcel(selectedPackageFile, newPkg.id_paquete);
+            importResult = await processAndImportPackageExcel(selectedPackageFile, newPkg.id_paquete, { silent: true });
           }
 
-          if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
-          if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
-          App.closeModal(true);
-          App.showToast(`Carpeta "${nombre}" (${anio}) creada exitosamente.`, 'success');
           await loadPackages();
           if (state.activeView === 'year_packages') {
             if (state.selectedYear !== anio) {
@@ -4776,10 +5521,28 @@ const ViaticosModule = (() => {
           }
           await renderCurrentView();
           loadStats();
+
+          if (importResult && selectedPackageFile) {
+            showPackageImportSummaryInModal(buildBulkImportSummaryHtml({
+              fileName: selectedPackageFile.name,
+              resumen: importResult.bulkRes?.resumen || {},
+              hojasProcesadas: importResult.hojasProcesadas || [],
+              errores: importResult.bulkRes?.errores || [],
+              advertencias: importResult.bulkRes?.advertencias || [],
+              pkgName: nombre,
+              pkgYear: anio
+            }));
+            return;
+          }
+
+          if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
+          if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
+          App.closeModal(true);
+          App.showToast(`Carpeta "${nombre}" (${anio}) creada exitosamente.`, 'success');
         } catch (err) {
           App.showToast(err.message || 'Error al crear paquete.', 'error');
         } finally {
-          if (btn) { btn.disabled = false; btn.textContent = 'Guardar Vigencia'; }
+          if (btn) { btn.disabled = false; btn.textContent = 'Guardar Ejecución'; }
         }
       }},
     ], 'modal-package');
@@ -4794,7 +5557,11 @@ const ViaticosModule = (() => {
 
       const dropzone = document.getElementById('vpkg-dropzone');
       const fileInput = document.getElementById('vpkg-file-input');
+      const filePreview = document.getElementById('vpkg-file-preview');
       const nameEl = document.getElementById('vpkg-file-name');
+      const sizeEl = document.getElementById('vpkg-file-size');
+      const changeBtn = document.getElementById('vpkg-btn-change-file');
+      const previewBox = document.getElementById('vpkg-sheets-preview');
       const nombreInput = document.getElementById('vpkg-nombre');
       const anioInput = document.getElementById('vpkg-anio');
 
@@ -4802,31 +5569,39 @@ const ViaticosModule = (() => {
 
       dropzone.onclick = () => fileInput.click();
 
+      function resetFileSelection() {
+        selectedPackageFiles = [];
+        fileInput.value = '';
+        dropzone.style.display = 'block';
+        if (filePreview) filePreview.style.display = 'none';
+        if (previewBox) {
+          previewBox.style.display = 'none';
+          previewBox.innerHTML = '';
+        }
+      }
+
+      if (changeBtn) {
+        changeBtn.onclick = (e) => {
+          e.stopPropagation();
+          resetFileSelection();
+          fileInput.click();
+        };
+      }
+
       function previewSingleExcel(f) {
-        if (typeof XLSX === 'undefined') return;
+        if (typeof XLSX === 'undefined' || !previewBox) return;
         const reader = new FileReader();
         reader.onload = (re) => {
           try {
             const wb = XLSX.read(new Uint8Array(re.target.result), { type: 'array' });
-            const previewBox = document.getElementById('vpkg-sheets-preview');
-            if (previewBox && wb.SheetNames && wb.SheetNames.length) {
-              previewBox.style.display = 'block';
-              const sheetsList = wb.SheetNames.map(sName => {
+            if (wb.SheetNames && wb.SheetNames.length) {
+              const sheetsInfo = wb.SheetNames.map(sName => {
                 const ws = wb.Sheets[sName];
                 const rowsCount = ws ? Math.max(0, XLSX.utils.sheet_to_json(ws, { header: 1 }).length - 1) : 0;
-                return `<span style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:4px 9px; border-radius:6px; background:#ffffff; color:#334155; border:1px solid #cbd5e1; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
-                  <strong>${escHtml(sName)}</strong> <span style="color:#64748b;">(${rowsCount.toLocaleString('es-CO')} filas)</span>
-                </span>`;
-              }).join('');
-              previewBox.innerHTML = `
-                <div style="font-size:12px; font-weight:700; color:var(--color-green-dark, #16a34a); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                  <span>${wb.SheetNames.length} Dependencias / Hojas detectadas en el Excel:</span>
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:6px; max-height:130px; overflow-y:auto; padding:2px;">
-                  ${sheetsList}
-                </div>
-              `;
+                return { name: sName, rows: rowsCount };
+              });
+              previewBox.style.display = 'block';
+              previewBox.innerHTML = renderExcelSheetsPreviewHtml(sheetsInfo);
             }
           } catch (err) {
             console.warn('Error previewing sheets:', err);
@@ -4838,46 +5613,49 @@ const ViaticosModule = (() => {
       function handleFiles(files) {
         if (!files || !files.length) return;
         selectedPackageFiles = Array.from(files);
+        dropzone.style.display = 'none';
+        if (filePreview) filePreview.style.display = 'block';
+        if (typeof App !== 'undefined' && App.markFormDirty) App.markFormDirty();
+
         if (selectedPackageFiles.length === 1) {
           const f = selectedPackageFiles[0];
-          nameEl.innerHTML = `
-            <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
-              <span style="color:#16a34a;font-size:18px;">✓</span>
-              <span style="color:var(--text-primary);font-weight:700;">${escHtml(f.name)}</span>
-              <span style="color:var(--text-muted);font-size:12px;">(${(f.size/1024).toFixed(1)} KB)</span>
-            </div>
-          `;
+          const sizeKb = f.size / 1024;
+          const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${sizeKb.toFixed(1)} KB`;
+          if (nameEl) nameEl.textContent = f.name;
+          if (sizeEl) sizeEl.textContent = sizeLabel;
+
           const m = f.name.match(/\b(20\d\d)\b/);
-          if (m && m[1] && (!anioInput.value || anioInput.value === '')) {
+          if (!lockedYear && m && m[1] && anioInput && (!anioInput.value || anioInput.value === '')) {
             anioInput.value = m[1];
           }
-          if (!nombreInput.value || nombreInput.value === '') {
+          if (nombreInput && (!nombreInput.value || nombreInput.value === '')) {
             nombreInput.value = f.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
           }
           previewSingleExcel(f);
         } else {
-          nameEl.innerHTML = `
-            <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px;">
-              <span style="color:#16a34a;font-size:18px;">✓</span>
-              <span style="color:var(--text-primary);font-weight:700;">${selectedPackageFiles.length} archivos Excel seleccionados</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:110px;overflow-y:auto;padding:2px;">
-              ${selectedPackageFiles.map(f => `
-                <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--color-bg-secondary);border:1px solid var(--color-border);color:var(--text-primary);">
-                  📄 ${escHtml(f.name)} <small style="color:var(--text-muted);">(${(f.size/1024).toFixed(0)} KB)</small>
-                </span>
-              `).join('')}
-            </div>
-          `;
-          if (!nombreInput.value || nombreInput.value === '') {
+          if (nameEl) nameEl.textContent = `${selectedPackageFiles.length} archivos Excel seleccionados`;
+          const totalKb = selectedPackageFiles.reduce((acc, f) => acc + f.size, 0) / 1024;
+          if (sizeEl) sizeEl.textContent = totalKb >= 1024 ? `${(totalKb / 1024).toFixed(2)} MB en total` : `${totalKb.toFixed(1)} KB en total`;
+
+          if (nombreInput && (!nombreInput.value || nombreInput.value === '')) {
             nombreInput.value = `Lote (${selectedPackageFiles.length} ejecuciones)`;
           }
-          const previewBox = document.getElementById('vpkg-sheets-preview');
           if (previewBox) {
             previewBox.style.display = 'block';
             previewBox.innerHTML = `
-              <div style="font-size:12px;font-weight:700;color:var(--color-green-dark, #16a34a);padding:4px 0;">
-                ℹ️ Carga simultánea múltiple: Se creará una ejecución presupuestal por cada archivo Excel seleccionado.
+              <div class="vit-sheets-summary-card">
+                <div class="vit-sheets-summary-head">
+                  <span class="vit-sheets-summary-title">ℹ️ Carga simultánea múltiple</span>
+                  <span class="vit-sheets-summary-badge">${selectedPackageFiles.length} archivos</span>
+                </div>
+                <div class="vit-sheets-pills-grid">
+                  ${selectedPackageFiles.map(f => `
+                    <span class="vit-sheet-pill">
+                      <span>📄 ${escHtml(f.name)}</span>
+                      <span class="vit-sheet-pill-count">${(f.size / 1024).toFixed(0)} KB</span>
+                    </span>
+                  `).join('')}
+                </div>
               </div>
             `;
           }
@@ -4886,14 +5664,12 @@ const ViaticosModule = (() => {
       }
 
       fileInput.onchange = (e) => handleFiles(e.target.files);
-      fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
 
-      dropzone.ondragover = (e) => { e.preventDefault(); dropzone.style.borderColor = '#16a34a'; dropzone.style.background = 'rgba(22,163,74,0.05)'; };
-      dropzone.ondragleave = (e) => { e.preventDefault(); dropzone.style.borderColor = 'var(--border)'; dropzone.style.background = 'var(--bg-primary)'; };
+      dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('excel-dropzone-dragover'); };
+      dropzone.ondragleave = (e) => { e.preventDefault(); dropzone.classList.remove('excel-dropzone-dragover'); };
       dropzone.ondrop = (e) => {
         e.preventDefault();
-        dropzone.style.borderColor = 'var(--border)';
-        dropzone.style.background = 'var(--bg-primary)';
+        dropzone.classList.remove('excel-dropzone-dragover');
         handleFiles(e.dataTransfer.files);
       };
     }, 50);
@@ -4962,7 +5738,7 @@ const ViaticosModule = (() => {
 
           <div class="form-group floating-group">
             <label class="form-label" for="vedit-presupuesto">Presupuesto Inicial Asignado ($ COP) (Opcional)</label>
-            <input id="vedit-presupuesto" type="number" step="1000" min="0" class="form-input font-mono" value="${pkg.presupuesto_inicial != null ? pkg.presupuesto_inicial : ''}" placeholder="Ej: 50000000" autocomplete="off" />
+            <input id="vedit-presupuesto" type="text" inputmode="numeric" class="form-input font-mono" value="${pkg.presupuesto_inicial != null ? formatCOPInput(pkg.presupuesto_inicial) : ''}" placeholder="Ej: $50.000.000" autocomplete="off" oninput="ViaticosModule.onCurrencyInput(this)" />
           </div>
 
           <div class="form-group floating-group">
@@ -4981,12 +5757,28 @@ const ViaticosModule = (() => {
 
             <div class="excel-dropzone" id="vedit-dropzone" style="padding:16px 14px; border-radius:10px; border:2px dashed rgba(217, 119, 6, 0.45); text-align:center; cursor:pointer; background:rgba(217, 119, 6, 0.03); transition:all 0.2s ease;">
               <input type="file" id="vedit-file-input" accept=".xlsx, .xls" style="display:none;" />
-              <div id="vedit-file-name" style="font-size:12.5px; font-weight:600; color:var(--text-primary);">
+              <div style="font-size:12.5px; font-weight:600; color:var(--text-primary);">
                 📎 Haz clic aquí para adjuntar una nueva versión del Excel (Opcional)
               </div>
               <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
                 Sube el archivo actualizado para sincronizar o reemplazar los registros de esta ejecución.
               </div>
+            </div>
+
+            <div id="vedit-file-preview" style="display:none; margin-top:4px;">
+              <div class="excel-file-preview-card">
+                <div class="excel-file-preview-left">
+                  <div class="excel-file-preview-icon">📊</div>
+                  <div class="excel-file-preview-info">
+                    <div id="vedit-file-name" class="excel-file-preview-name"></div>
+                    <div id="vedit-file-size" class="excel-file-preview-size"></div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="vedit-btn-change-file" style="font-size:12px; padding:6px 14px; font-weight:600;">
+                  Cambiar archivo
+                </button>
+              </div>
+              <div id="vedit-sheets-preview" style="display:none; margin-top:12px;"></div>
             </div>
 
             <div id="vedit-mode-wrap" style="display:none; margin-top:12px; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--color-border);">
@@ -5022,7 +5814,8 @@ const ViaticosModule = (() => {
         const archivoOrigen = document.getElementById('vedit-archivo')?.value.trim();
         const descripcion = document.getElementById('vedit-desc')?.value.trim();
         const presupuestoVal = document.getElementById('vedit-presupuesto')?.value;
-        const presupuestoInicial = (presupuestoVal !== undefined && presupuestoVal !== null && presupuestoVal.trim() !== '') ? parseFloat(presupuestoVal) : null;
+        const presupuestoParsed = (presupuestoVal && presupuestoVal.trim() !== '') ? cleanMoneyNum(presupuestoVal) : null;
+        const presupuestoInicial = (presupuestoParsed !== null && !isNaN(presupuestoParsed)) ? presupuestoParsed : null;
 
         if (!nombre) {
           App.showToast('El nombre es requerido.', 'warning');
@@ -5035,17 +5828,14 @@ const ViaticosModule = (() => {
         try {
           await API.updateViaticosPaquete(id_paquete, { nombre, anio, archivoOrigen, descripcion, presupuestoInicial });
 
+          let importResult = null;
           if (selectedEditFile && typeof XLSX !== 'undefined') {
             const modeVal = document.querySelector('input[name="vedit-sync-mode"]:checked')?.value || 'actualizar';
-            btn.textContent = 'Actualizando Excel...';
+            if (btn) btn.textContent = 'Actualizando Excel...';
             App.showToast('Procesando archivo Excel actualizado...', 'info');
-            await processAndImportPackageExcel(selectedEditFile, id_paquete, { modo: modeVal, actualizarExistentes: true });
+            importResult = await processAndImportPackageExcel(selectedEditFile, id_paquete, { modo: modeVal, actualizarExistentes: true, silent: true });
           }
 
-          if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
-          if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
-          App.closeModal(true);
-          App.showToast('Carpeta de viáticos actualizada correctamente.', 'success');
           await loadPackages();
           if (state.activePackage && state.activePackage.id_paquete === id_paquete) {
             state.activePackage = state.packages.find(p => p.id_paquete === id_paquete) || state.activePackage;
@@ -5057,6 +5847,47 @@ const ViaticosModule = (() => {
           }
           await renderCurrentView();
           loadStats();
+
+          if (importResult && selectedEditFile) {
+            if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
+            if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
+            const titleEl = document.getElementById('modal-title');
+            const bodyEl = document.getElementById('modal-body');
+            const footerEl = document.getElementById('modal-footer');
+            const closeBtn = document.getElementById('modal-close');
+            if (titleEl) titleEl.textContent = 'Resumen de Actualización';
+            if (closeBtn) {
+              closeBtn.disabled = false;
+              closeBtn.innerHTML = '<span aria-hidden="true">✕</span> Cerrar';
+            }
+            if (bodyEl) {
+              bodyEl.innerHTML = buildBulkImportSummaryHtml({
+                fileName: selectedEditFile.name,
+                resumen: importResult.bulkRes?.resumen || {},
+                hojasProcesadas: importResult.hojasProcesadas || [],
+                errores: importResult.bulkRes?.errores || [],
+                advertencias: importResult.bulkRes?.advertencias || [],
+                pkgName: nombre,
+                pkgYear: anio
+              });
+            }
+            if (footerEl) {
+              footerEl.innerHTML = `
+                <button type="button" class="btn btn-primary-cta" id="btn-accept-vedit-summary" style="min-width:140px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:17px;height:17px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  Aceptar
+                </button>
+              `;
+              const acceptBtn = document.getElementById('btn-accept-vedit-summary');
+              if (acceptBtn) acceptBtn.onclick = () => App.closeModal(true);
+            }
+            return;
+          }
+
+          if (typeof FX !== 'undefined' && FX.Sound) FX.Sound.confirm();
+          if (typeof App !== 'undefined' && App.markFormClean) App.markFormClean();
+          App.closeModal(true);
+          App.showToast('Carpeta de viáticos actualizada correctamente.', 'success');
         } catch (err) {
           App.showToast(err.message || 'Error al actualizar carpeta.', 'error');
         } finally {
@@ -5074,26 +5905,65 @@ const ViaticosModule = (() => {
 
       const editDropzone = document.getElementById('vedit-dropzone');
       const editFileInput = document.getElementById('vedit-file-input');
+      const editFilePreview = document.getElementById('vedit-file-preview');
       const editFileName = document.getElementById('vedit-file-name');
+      const editFileSize = document.getElementById('vedit-file-size');
+      const editChangeBtn = document.getElementById('vedit-btn-change-file');
+      const editSheetsPreview = document.getElementById('vedit-sheets-preview');
       const editModeWrap = document.getElementById('vedit-mode-wrap');
       const editArchivoInput = document.getElementById('vedit-archivo');
 
       if (editDropzone && editFileInput) {
         editDropzone.onclick = () => editFileInput.click();
+        const resetEditFile = () => {
+          selectedEditFile = null;
+          editFileInput.value = '';
+          editDropzone.style.display = 'block';
+          if (editFilePreview) editFilePreview.style.display = 'none';
+          if (editSheetsPreview) { editSheetsPreview.style.display = 'none'; editSheetsPreview.innerHTML = ''; }
+          if (editModeWrap) editModeWrap.style.display = 'none';
+        };
+        if (editChangeBtn) {
+          editChangeBtn.onclick = (e) => {
+            e.stopPropagation();
+            resetEditFile();
+            editFileInput.click();
+          };
+        }
         const handleEditFile = (f) => {
           if (!f) return;
           selectedEditFile = f;
-          if (editFileName) {
-            editFileName.innerHTML = `
-              <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
-                <span style="color:#d97706;font-size:16px;">✓</span>
-                <span style="font-weight:700;">${escHtml(f.name)}</span>
-                <span style="color:var(--text-muted);font-size:11.5px;">(${(f.size/1024).toFixed(1)} KB)</span>
-              </div>
-            `;
+          editDropzone.style.display = 'none';
+          if (editFilePreview) editFilePreview.style.display = 'block';
+          if (editFileName) editFileName.textContent = f.name;
+          if (editFileSize) {
+            const kb = f.size / 1024;
+            editFileSize.textContent = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(1)} KB`;
           }
           if (editModeWrap) editModeWrap.style.display = 'block';
           if (editArchivoInput) editArchivoInput.value = f.name;
+          if (typeof App !== 'undefined' && App.markFormDirty) App.markFormDirty();
+
+          if (typeof XLSX !== 'undefined' && editSheetsPreview) {
+            const reader = new FileReader();
+            reader.onload = (re) => {
+              try {
+                const wb = XLSX.read(new Uint8Array(re.target.result), { type: 'array' });
+                if (wb.SheetNames && wb.SheetNames.length) {
+                  const sheetsInfo = wb.SheetNames.map(sName => {
+                    const ws = wb.Sheets[sName];
+                    const rowsCount = ws ? Math.max(0, XLSX.utils.sheet_to_json(ws, { header: 1 }).length - 1) : 0;
+                    return { name: sName, rows: rowsCount };
+                  });
+                  editSheetsPreview.style.display = 'block';
+                  editSheetsPreview.innerHTML = renderExcelSheetsPreviewHtml(sheetsInfo);
+                }
+              } catch (err) {
+                console.warn('Error previewing edit Excel sheets:', err);
+              }
+            };
+            reader.readAsArrayBuffer(f);
+          }
         };
         editFileInput.onchange = (e) => handleEditFile(e.target.files[0]);
         editDropzone.ondragover = (e) => { e.preventDefault(); editDropzone.style.borderColor = '#d97706'; };
@@ -5671,18 +6541,23 @@ const ViaticosModule = (() => {
             }
           }
 
+          let bulkRes = { resumen: { totalFilas: 0, insertados: 0, actualizados: 0, duplicadosOmitidos: 0, omitidos: 0, totalValor: 0, hojasProcesadas: (workbook.SheetNames || []).length }, errores: [], advertencias: [] };
+          const hojasProcesadas = workbook.SheetNames ? [...workbook.SheetNames] : [];
           if (allRows.length > 0) {
-            const bulkRes = await API.bulkCreateViaticos({
+            bulkRes = await API.bulkCreateViaticos({
               rows: allRows,
+              hojasProcesadas,
               id_paquete,
               nombreArchivo: file?.name,
               actualizarExistentes: Boolean(options.actualizarExistentes || options.modo === 'actualizar'),
               modo: options.modo || 'insertar'
             });
-            const msg = (bulkRes && bulkRes.message) || `Se procesaron ${allRows.length.toLocaleString('es-CO')} viáticos en esta vigencia.`;
-            App.showToast(msg, 'success');
+            if (!options.silent) {
+              const msg = (bulkRes && bulkRes.message) || `Se procesaron ${allRows.length.toLocaleString('es-CO')} viáticos en esta vigencia.`;
+              App.showToast(msg, 'success');
+            }
           }
-          resolve(allRows.length);
+          resolve({ count: allRows.length, hojasProcesadas, fileName: file?.name, bulkRes });
         } catch (parseErr) {
           console.error('[processAndImportPackageExcel] Error:', parseErr);
           reject(parseErr);
@@ -5856,9 +6731,40 @@ const ViaticosModule = (() => {
     const resultDiv = overlay.querySelector('#vit-import-result');
     const modalFooter = overlay.querySelector('#vit-import-footer');
 
-    const closeModal = () => overlay.remove();
-    closeBtn.addEventListener('click', closeModal);
-    cancelBtn?.addEventListener('click', closeModal);
+    let importFinished = false;
+    let isImportingNow = false;
+    const attemptCloseModal = () => {
+      if (isImportingNow) return;
+      if (selectedFile && !importFinished) {
+        const existingWarn = overlay.querySelector('#vit-import-discard-banner');
+        if (existingWarn) {
+          existingWarn.remove();
+          return;
+        }
+        const warn = document.createElement('div');
+        warn.id = 'vit-import-discard-banner';
+        warn.style.cssText = 'position:fixed; inset:0; z-index:20; background:rgba(15,23,42,0.52); display:flex; align-items:center; justify-content:center; padding:16px;';
+        warn.innerHTML = `
+          <div style="background:var(--bg-card,#ffffff); border:1px solid rgba(239,68,68,0.3); border-radius:16px; max-width:410px; width:100%; padding:20px 22px; box-shadow:0 20px 48px rgba(0,0,0,0.22);">
+            <div style="font-size:15px; font-weight:800; color:var(--text-primary); margin-bottom:6px;">¿Salir sin importar el archivo?</div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0 0 16px; line-height:1.5;">
+              Tienes seleccionado <strong>${escHtml(selectedFile.name)}</strong> listo para procesar. Si sales ahora, se perderá la carga pendiente.
+            </p>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="vit-discard-stay">Continuar aquí</button>
+              <button type="button" class="btn btn-danger btn-sm" id="vit-discard-leave" style="background:#dc2626; color:#fff; border:none;">Salir y descartar</button>
+            </div>
+          </div>
+        `;
+        overlay.appendChild(warn);
+        warn.querySelector('#vit-discard-stay')?.addEventListener('click', () => warn.remove());
+        warn.querySelector('#vit-discard-leave')?.addEventListener('click', () => overlay.remove());
+        return;
+      }
+      overlay.remove();
+    };
+    closeBtn?.addEventListener('click', attemptCloseModal);
+    if (cancelBtn && cancelBtn !== closeBtn) cancelBtn.addEventListener('click', attemptCloseModal);
 
     const resetSelection = () => {
       selectedFile = null;
@@ -5913,28 +6819,18 @@ const ViaticosModule = (() => {
               if (noticeCard) {
                 const previewWrap = document.createElement('div');
                 previewWrap.id = 'vit-import-sheets-chips';
-                previewWrap.style.cssText = 'margin-top:12px; background:rgba(40,135,27,0.06); border:1px solid rgba(40,135,27,0.2); border-radius:10px; padding:12px;';
+                previewWrap.style.marginTop = '12px';
                 noticeCard.parentNode.insertBefore(previewWrap, noticeCard);
                 sheetChips = previewWrap;
               }
             }
             if (sheetChips && wb.SheetNames && wb.SheetNames.length) {
-              const sheetsList = wb.SheetNames.map(sName => {
+              const sheetsInfo = wb.SheetNames.map(sName => {
                 const ws = wb.Sheets[sName];
                 const rowsCount = ws ? Math.max(0, XLSX.utils.sheet_to_json(ws, { header: 1 }).length - 1) : 0;
-                return `<span style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:4px 9px; border-radius:6px; background:#ffffff; color:#334155; border:1px solid #cbd5e1; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
-                  <strong>${escHtml(sName)}</strong> <span style="color:#64748b;">(${rowsCount.toLocaleString('es-CO')} filas)</span>
-                </span>`;
-              }).join('');
-              sheetChips.innerHTML = `
-                <div style="font-size:12px; font-weight:700; color:var(--color-green-dark, #16a34a); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                  <span>${wb.SheetNames.length} Dependencias / Hojas detectadas en el Excel:</span>
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:6px; max-height:130px; overflow-y:auto; padding:2px;">
-                  ${sheetsList}
-                </div>
-              `;
+                return { name: sName, rows: rowsCount };
+              });
+              sheetChips.innerHTML = renderExcelSheetsPreviewHtml(sheetsInfo);
             }
           } catch (err) {
             console.warn('Error previewing sheets in import modal:', err);
@@ -5965,6 +6861,7 @@ const ViaticosModule = (() => {
     confirmBtn.addEventListener('click', async () => {
       if (!selectedFile) return;
 
+      isImportingNow = true;
       confirmBtn.disabled = true;
       if (cancelBtn) cancelBtn.disabled = true;
       confirmText.innerHTML = `
@@ -6150,66 +7047,28 @@ const ViaticosModule = (() => {
         const { resumen = {}, errores = [] } = res;
 
         // Ocultar sección de carga y mostrar resultados exactos
+        importFinished = true;
+        isImportingNow = false;
+        if (closeBtn) {
+          closeBtn.disabled = false;
+          closeBtn.innerHTML = '<span aria-hidden="true">✕</span> Cerrar';
+        }
+        if (cancelBtn && cancelBtn !== closeBtn) {
+          cancelBtn.disabled = false;
+          cancelBtn.innerHTML = '<span aria-hidden="true">✕</span> Cerrar';
+        }
         uploadSection.style.display = 'none';
         resultDiv.style.display = 'block';
-        resultDiv.innerHTML = `
-          <!-- Mensaje de Aceptación de Carga Masiva -->
-          <div class="excel-success-banner">
-            <div class="excel-success-icon-badge">
-              ✅
-            </div>
-            <h3 class="excel-success-title">
-              ¡Carga Masiva Aceptada y Procesada con Éxito!
-            </h3>
-            <p class="excel-success-desc">
-              El archivo <strong>${escHtml(selectedFile.name)}</strong> fue procesado e integrado en el sistema correctamente.
-            </p>
-          </div>
-
-          <!-- Resumen de Operaciones Realizadas -->
-          <div class="excel-summary-box">
-            <div class="excel-summary-topbar">
-              <span class="excel-summary-heading">
-                <span>📊</span> Resumen de Operaciones Realizadas
-              </span>
-              <span class="badge badge--info excel-sheets-badge">
-                ${hojasProcesadas.length} Hoja(s) Procesada(s)
-              </span>
-            </div>
-
-            <div class="excel-kpi-grid">
-              <div class="excel-kpi-tile excel-kpi-tile--total">
-                <span class="excel-kpi-label">Total Filas</span>
-                <span class="excel-kpi-value">${(resumen.totalFilas || allRows.length).toLocaleString('es-CO')}</span>
-              </div>
-              <div class="excel-kpi-tile excel-kpi-tile--inserted">
-                <span class="excel-kpi-label">Nuevos Registros</span>
-                <span class="excel-kpi-value">${(resumen.insertados || 0).toLocaleString('es-CO')}</span>
-              </div>
-              <div class="excel-kpi-tile excel-kpi-tile--updated">
-                <span class="excel-kpi-label">Actualizados</span>
-                <span class="excel-kpi-value">${(resumen.actualizados || 0).toLocaleString('es-CO')}</span>
-              </div>
-              <div class="excel-kpi-tile excel-kpi-tile--vacant">
-                <span class="excel-kpi-label">Valor Total COP</span>
-                <span class="excel-kpi-value" style="font-size: 13px;">${formatCOP(resumen.totalValor || 0)}</span>
-              </div>
-              <div class="excel-kpi-tile excel-kpi-tile--provisional">
-                <span class="excel-kpi-label">Secretarías</span>
-                <span class="excel-kpi-value">${hojasProcesadas.length}</span>
-              </div>
-            </div>
-
-            ${errores.length > 0 ? `
-              <div class="excel-error-log-card">
-                <strong class="excel-error-log-title">Inconsistencias (${errores.length}):</strong>
-                <ul class="excel-error-log-list">
-                  ${errores.slice(0, 20).map(e => `<li>${escHtml(typeof e === 'string' ? e : e.error || JSON.stringify(e))}</li>`).join('')}
-                </ul>
-              </div>
-            ` : ''}
-          </div>
-        `;
+        resultDiv.innerHTML = buildBulkImportSummaryHtml({
+          fileName: selectedFile.name,
+          resumen: {
+            ...resumen,
+            totalFilas: resumen.totalFilas ?? allRows.length
+          },
+          hojasProcesadas,
+          errores,
+          advertencias: res.advertencias || []
+        });
 
         modalFooter.innerHTML = `
           <button type="button" class="btn btn-primary" id="btn-accept-vit-import" style="min-width: 140px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
@@ -6229,6 +7088,7 @@ const ViaticosModule = (() => {
         });
 
       } catch (err) {
+        isImportingNow = false;
         App.showToast('Error al importar: ' + err.message, 'error');
         confirmBtn.disabled = false;
         confirmText.textContent = 'Reintentar Importación';
@@ -6317,7 +7177,11 @@ const ViaticosModule = (() => {
     onEstadoChange,
     onFileSelected,
     removeUploadedFile,
+    openUploadSoporteModal,
     viewSoporte,
+    downloadSoporte,
+    onCurrencyInput,
+    formatCOPInput,
     exportExcel,
     openImportModal,
     downloadOfficialTemplate,

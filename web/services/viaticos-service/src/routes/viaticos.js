@@ -812,6 +812,43 @@ router.get(['/destinos', '/municipios'], auth, async (req, res) => {
   }
 });
 
+// Mapa institucional de departamentos -> municipios/ciudades para filtrado geográfico exacto (Image 12)
+const COLOMBIA_GEO_FILTER = {
+  'Boyacá': ['tunja','almeida','aquitania','arcabuco','belen','berbeo','beteitiva','boavita','boyaca','briceno','buenavista','busbanza','caldas','campohermoso','campo hermoso','cerinza','chinavita','chiquinquira','chiscas','chita','chitaraque','chivata','chivor','chiquiza','cienega','coper','corrales','covarachia','cubara','cucaita','cuitiva','combita','duitama','el cocuy','el espino','firavitoba','floresta','gachantiva','garagoa','guacamayas','guateque','guayata','guican','gameza','iza','jenesano','jerico','la capilla','la uvita','la victoria','labranzagrande','macanal','maripi','miraflores','mongua','mongui','moniquira','motavita','muzo','nobsa','nuevo colon','oicata','otanche','pachavita','paipa','pajarito','panqueba','pauna','paya','paz de rio','pesca','pisba','puerto boyaca','paez','quipama','ramiriqui','rondon','raquira','saboya','samaca','san eduardo','san jose de pare','san luis de gaceno','san mateo','san miguel de sema','san pablo de borbur','santa maria','santa rosa de viterbo','santa sofia','santana','siachoque','soata','socha','socota','sogamoso','somondoco','sora','soraca','sotaquira','susacon','sutamarchan','sutatenza','sachica','sativanorte','sativasur','tasco','tenza','tibana','tibasosa','tinjaca','tipacoque','toca','togui','tota','tunungua','turmeque','tuta','tutaza','topaga','ventaquemada','villa de leyva','viracacha','zetaquira','umbita'],
+  'Bogotá D.C.': ['bogota'],
+  'Cundinamarca': ['bogota','soacha','girardot','zipaquira','facatativa','chia','fusagasuga','mosquera','madrid','funza','cajica','ubate','tocancipa','sopo','tabio','tenjo','cota','villeta','la mesa','gachancipa'],
+  'Antioquia': ['medellin','bello','itagui','envigado','rionegro','apartado','turbo','caucasia','sabaneta','la estrella','guarne','marinilla','santa fe de antioquia'],
+  'Santander': ['bucaramanga','floridablanca','giron','piedecuesta','barrancabermeja','san gil','socorro','barbosa','velez','malaga','zapatoca','barichara'],
+  'Norte de Santander': ['cucuta','ocana','pamplona','villa del rosario','los patios','tibu','chinacota'],
+  'Valle del Cauca': ['cali','buenaventura','palmira','tulua','cartago','buga','jamundi','yumbo','sevilla'],
+  'Atlántico': ['barranquilla','soledad','malambo','sabanalarga','baranoa','puerto colombia'],
+  'Bolívar': ['cartagena','magangue','el carmen de bolivar','turbaco','arjona','mompox'],
+  'Caldas': ['manizales','la dorada','chinchina','villamaria','riosucio','anserma','salamina'],
+  'Risaralda': ['pereira','dosquebradas','santa rosa de cabal','la virginia','belen de umbria'],
+  'Quindío': ['armenia','calarca','la tebaida','montenegro','quimbaya','salento','circasia','filandia'],
+  'Tolima': ['ibague','espinal','melgar','chaparral','libano','mariquita','honda','flandes'],
+  'Huila': ['neiva','pitalito','garzon','la plata','campoalegre','san agustin'],
+  'Meta': ['villavicencio','acacias','granada','puerto lopez','san martin','puerto gaitan'],
+  'Casanare': ['yopal','aguazul','villanueva','tauramena','paz de ariporo','mani','monterrey'],
+  'Arauca': ['arauca','tame','saravena','arauquita','fortul'],
+  'Nariño': ['pasto','tumaco','ipiales','tuquerres','la union','sandona'],
+  'Cauca': ['popayan','santander de quilichao','puerto tejada','patia','piendamo','guapi'],
+  'Cesar': ['valledupar','aguachica','agustin codazzi','bosconia','curumani'],
+  'Córdoba': ['monteria','lorica','cerete','sahagun','montelibano','tierralta'],
+  'Magdalena': ['santa marta','cienaga','fundacion','plato','el banco','aracataca'],
+  'La Guajira': ['riohacha','maicao','uribia','manaure','san juan del cesar','fonseca'],
+  'Sucre': ['sincelejo','corozal','san marcos','tolu','sampues','covenas'],
+  'Chocó': ['quibdo','istmina','tado','condoto','bahia solano','acandi'],
+  'Caquetá': ['florencia','san vicente del caguan','cartagena del chaira','puerto rico'],
+  'Putumayo': ['mocoa','puerto asis','orito','valle del guamuez','villagarzon','sibundoy'],
+  'Amazonas': ['leticia','puerto narino'],
+  'Guainía': ['inirida'],
+  'Guaviare': ['san jose del guaviare','calamar','el retorno'],
+  'Vaupés': ['mitu','caruru','taraira'],
+  'Vichada': ['puerto carreno','la primavera','santa rosalia','cumaribo'],
+  'San Andrés y Providencia': ['san andres','providencia']
+};
+
 // ─── GET /api/viaticos ────────────────────────────────────────────────────────
 router.get('/', auth, async (req, res) => {
   if (!canRead(req.user)) {
@@ -825,6 +862,7 @@ router.get('/', auth, async (req, res) => {
     id_paquete='',
     anio='',
     tipoDestino='',
+    deptoDestino='',
     destino='',
     fechaSalidaDesde='',
     fechaSalidaHasta='',
@@ -901,6 +939,20 @@ router.get('/', auth, async (req, res) => {
       } else {
         conditions.push(`LOWER(v.tipo_destino) = LOWER($${idx++})`);
         params.push(tipoDestino.trim());
+      }
+    }
+    if (deptoDestino && deptoDestino.trim()) {
+      const cleanReqDepto = deptoDestino.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const matchedKey = Object.keys(COLOMBIA_GEO_FILTER).find(k =>
+        k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === cleanReqDepto
+      );
+      if (matchedKey) {
+        const patterns = [cleanReqDepto, ...COLOMBIA_GEO_FILTER[matchedKey]].map(t => `%${t}%`);
+        conditions.push(`TRANSLATE(LOWER(v.destino), 'áéíóúÁÉÍÓÚüÜñÑ', 'aeiouaeiouuunn') LIKE ANY($${idx++}::text[])`);
+        params.push(patterns);
+      } else {
+        conditions.push(`TRANSLATE(LOWER(v.destino), 'áéíóúÁÉÍÓÚüÜñÑ', 'aeiouaeiouuunn') LIKE '%' || TRANSLATE(LOWER($${idx++}), 'áéíóúÁÉÍÓÚüÜñÑ', 'aeiouaeiouuunn') || '%'`);
+        params.push(deptoDestino.trim());
       }
     }
     if (destino && destino.trim()) {
@@ -1304,6 +1356,53 @@ router.get('/:id/soporte', auth, async (req, res) => {
   } catch (err) {
     console.error('[viaticos] soporte error:', err.message);
     res.status(500).json({ error: 'Error al recuperar soporte del viático.' });
+  }
+});
+
+// ─── PATCH /api/viaticos/:id/soporte — Adjuntar, reemplazar o eliminar soporte ─
+router.patch('/:id/soporte', auth, async (req, res) => {
+  if (!canEdit(req.user)) {
+    return res.status(403).json({ error: 'No tienes permisos para adjuntar o modificar soportes de viáticos.' });
+  }
+  const numId = parseInt(req.params.id, 10);
+  if (!numId || isNaN(numId)) return res.status(400).json({ error: 'ID inválido.' });
+
+  const { soporte } = req.body;
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    const curRes = await client.query('SELECT id_viatico, estado FROM viaticos WHERE id_viatico = $1 FOR UPDATE', [numId]);
+    if (curRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Viático no encontrado.' });
+    }
+    const current = curRes.rows[0];
+    const soporteVal = (soporte && String(soporte).trim() !== '') ? String(soporte).trim() : null;
+
+    await client.query('UPDATE viaticos SET soporte = $1 WHERE id_viatico = $2', [soporteVal, numId]);
+
+    await safeInsertHistorialViatico(client, {
+      id_viatico: numId,
+      estado_anterior: current.estado,
+      estado_nuevo: current.estado,
+      nota: soporteVal ? 'Se adjuntó o actualizó el documento soporte de la comisión.' : 'Se eliminó el documento soporte adjunto.',
+      actualizado_por: req.user.name || req.user.username || 'web'
+    });
+
+    await client.query('COMMIT');
+    res.json({
+      id: numId,
+      tieneSoporte: Boolean(soporteVal),
+      soporte: soporteVal,
+      message: soporteVal ? 'Documento soporte guardado exitosamente.' : 'Documento soporte eliminado.'
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[viaticos] patch soporte error:', err.message);
+    res.status(500).json({ error: 'Error al actualizar documento soporte: ' + err.message });
+  } finally {
+    client.release();
   }
 });
 
@@ -1937,7 +2036,7 @@ router.put('/:id', auth, async (req, res) => {
       `UPDATE viaticos SET dependencia=$1, apellidos_nombres=$2, documento=$3, cargo=$4, destino=$5, motivo=$6,
         fecha_inicio=$7, fecha_fin=$8, dias=$9, valor_diario=$10, valor_total=$11,
         estado=$12, observaciones=$13, aprobado_por=$14,
-        tipo_destino=COALESCE($15, tipo_destino), soporte=COALESCE($16, soporte),
+        tipo_destino=COALESCE($15, tipo_destino), soporte=$16,
         numero_resolucion=COALESCE($17, numero_resolucion), saldo=$18,
         id_paquete=COALESCE($19, id_paquete)
        WHERE id_viatico=$20`,
