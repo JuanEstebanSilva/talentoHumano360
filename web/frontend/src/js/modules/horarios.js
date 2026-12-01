@@ -1494,7 +1494,7 @@ const HorariosModule = (() => {
                   <option value="8:00 AM a 1:00 PM y 2:00 PM a 5:00 PM" data-dur="8 horas / día (40h semanales)">8:00 AM - 1:00 PM / 2:00 PM - 5:00 PM (8h/día, 40h semanales)</option>
                   <option value="__custom__">Otra franja personalizada (Calculadora automática de horas)</option>
                 </select>
-                <label for="select-franja-preset" class="form-label">Franja Horaria Predefinida (Desplegable)</label>
+                <label for="select-franja-preset" class="form-label">Franja Horaria Predefinida</label>
               </div>
 
               <div style="margin-bottom:12px;">
