@@ -14838,61 +14838,6 @@ select[id^="hor-filter-"] {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Talento 360 — Indicador Desplegable Garantizado (Identidad Visual Boyacá)
-   Asegura que todo select de formulario se reconozca al instante como desplegable
-   ═══════════════════════════════════════════════════════════════════════════ */
-.form-group.floating-group select,
-.form-grid select,
-select.form-select,
-.modal-box select.filter-select {
-  cursor: pointer !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background-color: #ffffff !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='24' height='24' rx='8' fill='rgba(19,117,58,0.10)' stroke='rgba(19,117,58,0.22)' stroke-width='1'/%3E%3Cpolyline points='8.5 11 13 15.5 17.5 11' fill='none' stroke='%2313753a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-  background-repeat: no-repeat !important;
-  background-position: right 12px center !important;
-  background-size: 26px 26px !important;
-  padding-right: 48px !important;
-}
-
-.form-group.floating-group select:hover,
-.form-grid select:hover,
-select.form-select:hover,
-.modal-box select.filter-select:hover {
-  border-color: rgba(19, 117, 58, 0.55) !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='24' height='24' rx='8' fill='rgba(19,117,58,0.18)' stroke='rgba(19,117,58,0.36)' stroke-width='1'/%3E%3Cpolyline points='8.5 11 13 15.5 17.5 11' fill='none' stroke='%230d5e2d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-}
-
-.form-group.floating-group select:focus,
-.form-grid select:focus,
-select.form-select:focus,
-.modal-box select.filter-select:focus {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='24' height='24' rx='8' fill='%2313753a'/%3E%3Cpolyline points='8.5 11 13 15.5 17.5 11' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-}
-
-[data-theme="dark"] .form-group.floating-group select,
-[data-theme="dark"] .form-grid select,
-[data-theme="dark"] select.form-select,
-[data-theme="dark"] .modal-box select.filter-select {
-  background-color: #1e293b !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='24' height='24' rx='8' fill='rgba(74,222,128,0.14)' stroke='rgba(74,222,128,0.30)' stroke-width='1'/%3E%3Cpolyline points='8.5 11 13 15.5 17.5 11' fill='none' stroke='%234ade80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-  background-repeat: no-repeat !important;
-  background-position: right 12px center !important;
-  background-size: 26px 26px !important;
-  padding-right: 48px !important;
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] .form-group.floating-group select:focus,
-[data-theme="dark"] .form-grid select:focus,
-[data-theme="dark"] select.form-select:focus,
-[data-theme="dark"] .modal-box select.filter-select:focus {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='24' height='24' rx='8' fill='%2322c55e'/%3E%3Cpolyline points='8.5 11 13 15.5 17.5 11' fill='none' stroke='%23052e16' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
    Talento 360 — Selector de Hora Institucional Boyacá & Calculadora de Franjas
    Armonizado con el Calendario Oficial (.flatpickr-calendar)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -15038,6 +14983,7 @@ select.form-select:focus,
   .t360-franja-pair {
     grid-template-columns: 1fr;
   }
+
   .t360-franja-arrow {
     display: none;
   }
@@ -15429,25 +15375,66 @@ select.form-select:focus,
 }
 
 .t360-tp-period-btn:hover:not(.is-selected) {
-  border-color: rgba(19, 117, 58, 0.42);
-  background: rgba(19, 117, 58, 0.07);
-  color: #0f5132;
   transform: translateY(-1px);
 }
 
-.t360-tp-period-btn.is-selected {
-  background: linear-gradient(135deg, #13753a 0%, #0d5e2d 100%);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(13, 94, 45, 0.35);
+.t360-tp-period-btn[data-tp-period="AM"]:hover:not(.is-selected) {
+  border-color: rgba(217, 119, 6, 0.5);
+  background: rgba(250, 204, 21, 0.14);
+  color: #92400e;
 }
 
-.t360-tp-period-btn.is-selected::after {
+.t360-tp-period-btn[data-tp-period="PM"]:hover:not(.is-selected) {
+  border-color: rgba(30, 58, 138, 0.42);
+  background: rgba(30, 64, 175, 0.08);
+  color: #1e3a8a;
+}
+
+/* Estado seleccionado AM: Amarillo solar cálido con alto contraste oscuro (AAA) */
+.t360-tp-period-btn[data-tp-period="AM"].is-selected {
+  background: linear-gradient(135deg, #fde047 0%, #facc15 52%, #f59e0b 100%);
+  border-color: #ca8a04;
+  color: #422006;
+  box-shadow: 0 6px 16px rgba(234, 179, 8, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.t360-tp-period-btn[data-tp-period="AM"].is-selected .t360-tp-period-sub {
+  color: #713f12;
+  opacity: 0.95;
+}
+
+.t360-tp-period-btn[data-tp-period="AM"].is-selected::after {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #FFF200;
+  background: #78350f;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* Estado seleccionado PM: Azul nocturno profundo con luz de luna y estrella */
+.t360-tp-period-btn[data-tp-period="PM"].is-selected {
+  background: linear-gradient(135deg, #1e3a8a 0%, #172554 55%, #0f172a 100%);
+  border-color: #3b82f6;
+  color: #f8fafc;
+  box-shadow: 0 6px 18px rgba(23, 37, 84, 0.45), inset 0 1px 0 rgba(147, 197, 253, 0.28);
+}
+
+.t360-tp-period-btn[data-tp-period="PM"].is-selected .t360-tp-period-sub {
+  color: #bfdbfe;
+  opacity: 0.92;
+}
+
+.t360-tp-period-btn[data-tp-period="PM"].is-selected::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow: 0 0 6px rgba(253, 230, 138, 0.85);
   position: absolute;
   top: 8px;
   right: 8px;
@@ -15631,8 +15618,28 @@ select.form-select:focus,
   color: #cbd5e1;
 }
 
-[data-theme="dark"] .t360-tp-period-btn:hover:not(.is-selected) {
-  border-color: rgba(74, 222, 128, 0.45);
-  color: #86efac;
+[data-theme="dark"] .t360-tp-period-btn[data-tp-period="AM"]:hover:not(.is-selected) {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
 }
 
+[data-theme="dark"] .t360-tp-period-btn[data-tp-period="PM"]:hover:not(.is-selected) {
+  border-color: rgba(96, 165, 250, 0.55);
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .t360-tp-period-btn[data-tp-period="AM"].is-selected {
+  background: linear-gradient(135deg, #fde047 0%, #facc15 52%, #f59e0b 100%);
+  border-color: #eab308;
+  color: #422006;
+  box-shadow: 0 6px 18px rgba(250, 204, 21, 0.28);
+}
+
+[data-theme="dark"] .t360-tp-period-btn[data-tp-period="PM"].is-selected {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 52%, #0f172a 100%);
+  border-color: #60a5fa;
+  color: #f8fafc;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.38);
+}

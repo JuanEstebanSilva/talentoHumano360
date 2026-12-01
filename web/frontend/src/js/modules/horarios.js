@@ -2171,9 +2171,9 @@ const HorariosModule = (() => {
               <span class="t360-tp-period-sub">Mañana</span>
             </button>
             <button type="button" class="t360-tp-period-btn ${stateTime.period === 'PM' ? 'is-selected' : ''}" data-tp-period="PM">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path><path d="M18.5 4.5v2"></path><path d="M17.5 5.5h2"></path></svg>
               <span class="t360-tp-period-main">p. m.</span>
-              <span class="t360-tp-period-sub">Tarde</span>
+              <span class="t360-tp-period-sub">Tarde / Noche</span>
             </button>
           </div>
         </div>
@@ -2200,29 +2200,19 @@ const HorariosModule = (() => {
         }
         const rect = triggerBtn.getBoundingClientRect();
         const popW = popover.offsetWidth || 316;
-        const popH = popover.offsetHeight || 410;
-
-        // Auto-calibración ante html { zoom: var(--page-zoom, 0.90) } en Chromium moderno
-        const popRectVisual = popover.getBoundingClientRect();
-        const scale = (popW > 0 && popRectVisual.width > 0)
-          ? (popRectVisual.width / popW)
-          : (parseFloat(getComputedStyle(document.documentElement).zoom) || 1);
-
-        const triggerTop = rect.top / scale;
-        const triggerBottom = rect.bottom / scale;
-        const triggerLeft = rect.left / scale;
-        const vw = window.innerWidth / scale;
-        const vh = window.innerHeight / scale;
+        const popH = popover.offsetHeight || 400;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
         const margin = 12;
 
-        let top = triggerBottom + 8;
-        if (top + popH > vh - margin && triggerTop - popH - 8 >= margin) {
-          top = triggerTop - popH - 8;
+        let top = rect.bottom + 8;
+        if (top + popH > vh - margin && rect.top - popH - 8 >= margin) {
+          top = rect.top - popH - 8;
         } else if (top + popH > vh - margin) {
           top = Math.max(margin, vh - popH - margin);
         }
 
-        let left = triggerLeft;
+        let left = rect.left;
         if (left + popW > vw - margin) {
           left = Math.max(margin, vw - popW - margin);
         }
